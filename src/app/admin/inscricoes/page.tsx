@@ -260,6 +260,8 @@ export default async function AdminInscricoesPage({ searchParams }: SearchProps)
                   {cat}
                 </option>
               ))}
+              <option value="Convidado">Convidado (Histórico)</option>
+              <option value="Delegado Efetivo">Delegado Efetivo (Histórico)</option>
             </select>
           </div>
 

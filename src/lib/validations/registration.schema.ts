@@ -148,7 +148,10 @@ export const publicRegistrationSchema = z
       .string()
       .refine(
         (val) => (PARTICIPANT_CATEGORIES as readonly string[]).includes(val),
-        { message: "Selecione uma categoria de participação válida." }
+        {
+          message:
+            "Selecione uma categoria de participação válida (Delegado ou Comissão Organizadora).",
+        }
       ),
 
     delegationResponsible: z

@@ -252,7 +252,6 @@ export type MemberCategory = (typeof MEMBER_CATEGORIES)[number];
 export const PARTICIPANT_CATEGORIES = [
   "Delegado",
   "Comissão Organizadora",
-  "Convidado",
 ] as const;
 
 export type ParticipantCategory = (typeof PARTICIPANT_CATEGORIES)[number];

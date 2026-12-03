@@ -136,7 +136,7 @@ function baseValidPayload(overrides = {}) {
     memberCategory: "Efectivo",
     organizationalRole: "Delegado(a)",
     customRole: null,
-    participantCategory: "Convidado",
+    participantCategory: "Comissão Organizadora",
     delegationResponsible: null,
     website_url: "",
     formLoadedAt: Date.now() - 5000,
@@ -382,7 +382,13 @@ async function runTests() {
     "Rejeita Categoria de Membro inválida"
   );
 
-  assert(PARTICIPANT_CATEGORIES.length === 3, "Existem 3 Categorias de Participação exactas");
+  assert(
+    PARTICIPANT_CATEGORIES.length === 2 &&
+      PARTICIPANT_CATEGORIES[0] === "Delegado" &&
+      PARTICIPANT_CATEGORIES[1] === "Comissão Organizadora" &&
+      !PARTICIPANT_CATEGORIES.includes("Convidado"),
+    "Categoria de Participação tem exclusivamente Delegado e Comissão Organizadora (sem Convidado)"
+  );
   for (const cat of PARTICIPANT_CATEGORIES) {
     const res = publicRegistrationSchema.safeParse(
       baseValidPayload({
@@ -392,6 +398,18 @@ async function runTests() {
     );
     assert(res.success, `Categoria de participação aceite: ${cat}`);
   }
+  assert(
+    !publicRegistrationSchema.safeParse(
+      baseValidPayload({ participantCategory: "Convidado" })
+    ).success,
+    "Rejeita Categoria de Participação removida ('Convidado')"
+  );
+  assert(
+    !publicRegistrationSchema.safeParse(
+      baseValidPayload({ participantCategory: "Delegado Efetivo" })
+    ).success,
+    "Rejeita Categoria de Participação antiga ('Delegado Efetivo')"
+  );
   assert(
     !publicRegistrationSchema.safeParse(
       baseValidPayload({ participantCategory: "Delegado", delegationResponsible: null })
@@ -430,6 +448,10 @@ async function runTests() {
   assert(
     formSource.includes("MEMBER_CATEGORIES.map") && !formSource.includes("Catecúmeno"),
     "Formulário público apresenta apenas MEMBER_CATEGORIES sem 'Catecúmeno'"
+  );
+  assert(
+    formSource.includes("PARTICIPANT_CATEGORIES.map") && !formSource.includes("Convidado"),
+    "Formulário público apresenta apenas PARTICIPANT_CATEGORIES sem 'Convidado'"
   );
   assert(
     formSource.includes("INTENDENCIA_OPTIONS.map") &&
@@ -594,7 +616,7 @@ async function runTests() {
             p_member_category: "À Prova",
             p_organizational_role: "Delegado(a)",
             p_custom_role: null,
-            p_participant_category: "Convidado",
+            p_participant_category: "Comissão Organizadora",
             p_delegation_responsible: null,
             p_organization_id: null,
           }
@@ -602,14 +624,14 @@ async function runTests() {
 
         assert(
           !rpcErr && rpcRes?.registration_code,
-          "Persistência completa via RPC (19 parâmetros) com todos os novos campos"
+          "Persistência completa via RPC (19 parâmetros) com Categoria de Participação 'Comissão Organizadora'"
         );
 
         if (rpcRes?.registration_code) {
           const { data: persisted } = await adminClient
             .from("registrations")
             .select(
-              "marital_status, birth_date, age_group, education_level, member_category, local_church, ecclesiastical_district, organizational_role"
+              "marital_status, birth_date, age_group, education_level, member_category, local_church, ecclesiastical_district, organizational_role, participant_category"
             )
             .eq("registration_code", rpcRes.registration_code)
             .single();
@@ -622,7 +644,8 @@ async function runTests() {
               persisted?.member_category === "À Prova" &&
               persisted?.local_church === "Monte Sinai" &&
               persisted?.ecclesiastical_district === "LC" &&
-              persisted?.organizational_role === "Delegado(a)",
+              persisted?.organizational_role === "Delegado(a)" &&
+              persisted?.participant_category === "Comissão Organizadora",
             "Valores v2 persistidos integralmente na tabela registrations"
           );
 
@@ -632,7 +655,7 @@ async function runTests() {
             .eq("registration_code", rpcRes.registration_code);
         }
 
-        // Testa também persistência com 'Efectivo'
+        // Testa também persistência com 'Efectivo' + 'Delegado'
         const efectivoKey = `test-efectivo-${Date.now()}`;
         const { data: rpcEfectivo, error: rpcEfectivoErr } = await adminClient.rpc(
           "submit_public_registration",
@@ -653,14 +676,14 @@ async function runTests() {
             p_member_category: "Efectivo",
             p_organizational_role: "Diretor(a) Local",
             p_custom_role: null,
-            p_participant_category: "Convidado",
-            p_delegation_responsible: null,
+            p_participant_category: "Delegado",
+            p_delegation_responsible: "Pastor António Teste",
             p_organization_id: null,
           }
         );
         assert(
           !rpcEfectivoErr && rpcEfectivo?.registration_code,
-          "Persistência via RPC com Categoria de Membro 'Efectivo'"
+          "Persistência via RPC com 'Efectivo' e Categoria de Participação 'Delegado'"
         );
         if (rpcEfectivo?.registration_code) {
           await adminClient
@@ -690,7 +713,7 @@ async function runTests() {
             p_member_category: "Catecúmeno",
             p_organizational_role: "Delegado(a)",
             p_custom_role: null,
-            p_participant_category: "Convidado",
+            p_participant_category: "Comissão Organizadora",
             p_delegation_responsible: null,
             p_organization_id: null,
           }
@@ -711,6 +734,60 @@ async function runTests() {
             "     → Aplique 'supabase/migrations/00013_remove_catecumeno_member_category.sql' no SQL Editor do Supabase."
           );
         }
+
+        // Verifica bloqueio SQL da categoria removida 'Convidado' (Migração 00014)
+        const convKey = `test-convidado-blocked-${Date.now()}`;
+        const { data: rpcConv, error: rpcConvErr } = await adminClient.rpc(
+          "submit_public_registration",
+          {
+            p_conference_id: conf.id,
+            p_idempotency_key: convKey,
+            p_full_name: "Teste Bloqueio Convidado",
+            p_sex: "Feminino",
+            p_phone: "+244923888780",
+            p_email: "teste.conv@cdjluanda.ao",
+            p_marital_status: "Solteiro",
+            p_birth_date: testBirthDate,
+            p_age_group: "Adolescente",
+            p_education_level: "11ª Classe",
+            p_local_church: "Monte Sinai",
+            p_ecclesiastical_district: "LC",
+            p_municipality: "Belas",
+            p_member_category: "À Prova",
+            p_organizational_role: "Delegado(a)",
+            p_custom_role: null,
+            p_participant_category: "Convidado",
+            p_delegation_responsible: null,
+            p_organization_id: null,
+          }
+        );
+        if (rpcConvErr) {
+          assert(true, "RPC Supabase bloqueia novas submissões com 'Convidado' (Migração 00014)");
+        } else {
+          if (rpcConv?.registration_code) {
+            await adminClient
+              .from("registrations")
+              .delete()
+              .eq("registration_code", rpcConv.registration_code);
+          }
+          console.log(
+            "  ⚠️  MIGRAÇÃO 00014 PENDENTE NO SUPABASE CLOUD: 'Convidado' ainda aceite pela RPC SQL."
+          );
+          console.log(
+            "     → Aplique 'supabase/migrations/00014_remove_convidado_participant_category.sql' no SQL Editor do Supabase."
+          );
+        }
+
+        // Confirma preservação de registos históricos com 'Convidado' e 'Catecúmeno'
+        const { data: histConv, error: histConvErr } = await adminClient
+          .from("registrations")
+          .select("id, participant_category")
+          .eq("participant_category", "Convidado")
+          .limit(5);
+        assert(
+          !histConvErr && Array.isArray(histConv),
+          `Registos históricos com 'Convidado' permanecem intactos e consultáveis (${histConv?.length || 0} encontrados)`
+        );
 
         // Confirma preservação de registos históricos com 'Catecúmeno'
         const { data: histCat, error: histCatErr } = await adminClient

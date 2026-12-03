@@ -62,6 +62,7 @@ export type Registration = {
   organizational_role: string;
   /** Especificação da função histórica quando organizational_role = 'Outro'. Nullable. */
   custom_role: string | null;
+  /** Categoria de Participação ('Delegado' | 'Comissão Organizadora'; histórico inclui 'Convidado' e 'Delegado Efetivo'). */
   participant_category: string;
   delegation_responsible: string | null;
   status: RegistrationStatus;

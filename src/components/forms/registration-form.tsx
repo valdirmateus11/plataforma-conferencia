@@ -466,12 +466,10 @@ export function RegistrationForm() {
                   <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
                   <span>{ageEvaluation.message}</span>
                 </p>
-              ) : errors.ageGroup ? (
-                <p className="mt-1 text-xs text-rose-600">{errors.ageGroup}</p>
               ) : (
-                <p className="mt-1 text-xs text-slate-400">
-                  11–17 anos: Adolescente • 18–30 anos: Jovem Regular.
-                </p>
+                errors.ageGroup && (
+                  <p className="mt-1 text-xs text-rose-600">{errors.ageGroup}</p>
+                )
               )}
             </div>
           </div>
@@ -499,12 +497,8 @@ export function RegistrationForm() {
                 />
                 <Phone className="w-4 h-4 text-slate-400 absolute right-3.5 top-3 pointer-events-none" />
               </div>
-              {errors.phone ? (
+              {errors.phone && (
                 <p className="mt-1 text-xs text-rose-600">{errors.phone}</p>
-              ) : (
-                <p className="mt-1 text-xs text-slate-400">
-                  Contacto e localização no credenciamento.
-                </p>
               )}
             </div>
 
@@ -530,12 +524,8 @@ export function RegistrationForm() {
                 />
                 <Mail className="w-4 h-4 text-slate-400 absolute right-3.5 top-3 pointer-events-none" />
               </div>
-              {errors.email ? (
+              {errors.email && (
                 <p className="mt-1 text-xs text-rose-600">{errors.email}</p>
-              ) : (
-                <p className="mt-1 text-xs text-slate-400">
-                  Comunicações oficiais da Conferência.
-                </p>
               )}
             </div>
           </div>
@@ -827,13 +817,9 @@ export function RegistrationForm() {
                 errors.delegationResponsible ? inputError : inputNormal
               }`}
             />
-            {errors.delegationResponsible ? (
+            {errors.delegationResponsible && (
               <p className="text-xs text-rose-600">
                 {errors.delegationResponsible}
-              </p>
-            ) : (
-              <p className="text-xs text-slate-500">
-                Opcional. Caso disponha desta informação, indique o responsável pela sua delegação.
               </p>
             )}
           </div>

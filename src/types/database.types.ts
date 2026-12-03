@@ -328,6 +328,13 @@ export type Database = {
         };
         Returns: Json;
       };
+      delete_registration_permanently: {
+        Args: {
+          p_registration_id: string;
+          p_reason: string;
+        };
+        Returns: Json;
+      };
       process_accreditation: {
         Args: {
           p_conference_id: string;

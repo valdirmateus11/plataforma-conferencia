@@ -42,6 +42,7 @@ export default async function RegistrationDetailPage({ params }: Props) {
   }
 
   const canModifyStatus = hasPermission(currentAdmin, "registrationsWrite");
+  const canDelete = hasPermission(currentAdmin, "registrationsDelete");
   const { id } = await params;
   const supabase = await createClient();
 
@@ -401,11 +402,14 @@ export default async function RegistrationDetailPage({ params }: Props) {
         </div>
       )}
 
-      {/* Bloco 6: Card Interativo de Validação (Aprovar, Rejeitar, Cancelar, Reativar) */}
-      {canModifyStatus && (
+      {/* Bloco 6: Card Interativo de Validação e Eliminação (Superadmin) */}
+      {(canModifyStatus || canDelete) && (
         <RegistrationApprovalCard
           registrationId={registration.id}
           currentStatus={registration.status}
+          participantName={registration.full_name}
+          canModifyStatus={canModifyStatus}
+          canDelete={canDelete}
         />
       )}
     </div>

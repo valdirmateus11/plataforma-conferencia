@@ -12,6 +12,7 @@ export const RBAC_ROLES = {
     "consultant",
   ],
   registrationsWrite: ["super_admin", "registration_admin", "validator"],
+  registrationsDelete: ["super_admin"],
   organizationsRead: ["super_admin", "registration_admin", "consultant"],
   organizationsWrite: ["super_admin", "registration_admin"],
   accreditationRead: [

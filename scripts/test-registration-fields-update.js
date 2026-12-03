@@ -700,6 +700,48 @@ async function runTests() {
             Boolean(anonFnErr),
             "Execução anon de is_active_admin bloqueada (SEC-03)"
           );
+
+          const { error: anonDelErr } = await anonClient.rpc(
+            "delete_registration_permanently",
+            {
+              p_registration_id: "00000000-0000-0000-0000-000000000000",
+              p_reason: "Teste bloqueio anon",
+            }
+          );
+          assert(
+            Boolean(anonDelErr),
+            "Execução anon de delete_registration_permanently bloqueada"
+          );
+
+          const { error: svcDelProbeErr } = await adminClient.rpc(
+            "delete_registration_permanently",
+            {
+              p_registration_id: "00000000-0000-0000-0000-000000000000",
+              p_reason: "Probe existência RPC 00019",
+            }
+          );
+          if (
+            svcDelProbeErr &&
+            (String(svcDelProbeErr.message || "").includes("Could not find the function") ||
+              String(svcDelProbeErr.code || "") === "PGRST202")
+          ) {
+            console.log(
+              "  ⚠️  MIGRAÇÃO 00019 PENDENTE NO SUPABASE CLOUD: delete_registration_permanently ainda não aplicada."
+            );
+            console.log(
+              "     → Aplique 'supabase/migrations/00019_delete_registration_rpc.sql' no SQL Editor do Supabase."
+            );
+          } else {
+            assert(
+              Boolean(
+                svcDelProbeErr &&
+                  String(svcDelProbeErr.message || "").includes(
+                    "FORBIDDEN_INSUFFICIENT_PERMISSIONS"
+                  )
+              ),
+              "RPC delete_registration_permanently activa no Supabase Cloud e protegida por current_user_has_role('super_admin')"
+            );
+          }
         }
 
         const { data: rpcRes, error: rpcErr } = await adminClient.rpc(
@@ -1134,9 +1176,35 @@ async function runTests() {
 
   // 10. Verificações de Segurança RBAC & Rate Limit Hashing (SEC-01, SEC-02)
   console.log("\n[10] Verificações de Segurança RBAC & Rate Limit:");
+  const activeSuper = { isActive: true, isSuperAdmin: true, roles: ["super_admin"] };
+  const regAdmin = { isActive: true, isSuperAdmin: false, roles: ["registration_admin"] };
+  const validatorOp = { isActive: true, isSuperAdmin: false, roles: ["validator"] };
   const attendanceOp = { isActive: true, isSuperAdmin: false, roles: ["attendance_operator"] };
   const accreditationOp = { isActive: true, isSuperAdmin: false, roles: ["accreditation_operator"] };
   const inactiveSuper = { isActive: false, isSuperAdmin: true, roles: ["super_admin"] };
+
+  assert(
+    hasPermission(activeSuper, "registrationsDelete") &&
+      !hasPermission(regAdmin, "registrationsDelete") &&
+      !hasPermission(validatorOp, "registrationsDelete") &&
+      !hasPermission(inactiveSuper, "registrationsDelete"),
+    "Permissão registrationsDelete restrita exclusivamente a super_admin activo"
+  );
+  const approvalCardSource = fs.readFileSync(
+    path.join(ROOT_DIR, "src/components/forms/registration-approval-card.tsx"),
+    "utf8"
+  );
+  const adminRegActionsSource = fs.readFileSync(
+    path.join(ROOT_DIR, "src/features/registrations/actions/admin-registration-actions.ts"),
+    "utf8"
+  );
+  assert(
+    approvalCardSource.includes("Eliminar Inscrição") &&
+      approvalCardSource.includes("Confirmar Eliminação Definitiva") &&
+      adminRegActionsSource.includes("deleteRegistration") &&
+      adminRegActionsSource.includes("registrationsDelete"),
+    "Botão e modal de eliminação definitiva integrados com verificação RBAC super_admin"
+  );
 
   assert(
     !hasPermission(attendanceOp, "registrationsRead") &&

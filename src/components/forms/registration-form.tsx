@@ -162,13 +162,10 @@ export function RegistrationForm() {
       return;
     }
 
-    // Quando a Categoria muda de "Delegado", limpa o responsável da delegação
     if (name === "participantCategory") {
       setFormData((prev) => ({
         ...prev,
         participantCategory: value as ParticipantCategory,
-        delegationResponsible:
-          value === "Delegado" ? prev.delegationResponsible : "",
       }));
       setErrors((prev) => ({
         ...prev,
@@ -268,8 +265,6 @@ export function RegistrationForm() {
       setIsSubmitting(false);
     }
   };
-
-  const isDelegate = formData.participantCategory === "Delegado";
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 text-left" noValidate>
@@ -856,43 +851,42 @@ export function RegistrationForm() {
             </div>
           </div>
 
-          {/* Responsável da Delegação (condicional para Delegados) */}
-          {isDelegate && (
-            <div
-              className="rounded-xl border border-blue-100 bg-blue-50/50 p-4 space-y-2"
-              data-error={!!errors.delegationResponsible}
+          {/* Responsável da Delegação (Opcional) */}
+          <div
+            className="rounded-xl border border-blue-100 bg-blue-50/50 p-4 space-y-2"
+            data-error={!!errors.delegationResponsible}
+          >
+            <label
+              htmlFor="delegationResponsible"
+              className="block text-xs font-medium text-slate-800 flex items-center gap-1.5"
             >
-              <label
-                htmlFor="delegationResponsible"
-                className="block text-xs font-medium text-slate-800 flex items-center gap-1.5"
-              >
-                <Users className="w-3.5 h-3.5 text-emerald-700" />
-                Responsável da Delegação <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="text"
-                id="delegationResponsible"
-                name="delegationResponsible"
-                value={formData.delegationResponsible}
-                onChange={handleChange}
-                placeholder="Nome do Líder ou Pastor que chefia a delegação"
-                maxLength={120}
-                disabled={isSubmitting}
-                className={`${inputBase} ${
-                  errors.delegationResponsible ? inputError : inputNormal
-                }`}
-              />
-              {errors.delegationResponsible ? (
-                <p className="text-xs text-rose-600">
-                  {errors.delegationResponsible}
-                </p>
-              ) : (
-                <p className="text-xs text-slate-500">
-                  Obrigatório para delegados conforme as normas de representação.
-                </p>
-              )}
-            </div>
-          )}
+              <Users className="w-3.5 h-3.5 text-emerald-700" />
+              Responsável da Delegação{" "}
+              <span className="text-slate-400 font-normal">(Opcional)</span>
+            </label>
+            <input
+              type="text"
+              id="delegationResponsible"
+              name="delegationResponsible"
+              value={formData.delegationResponsible}
+              onChange={handleChange}
+              placeholder="Nome do Líder ou Pastor que chefia a delegação"
+              maxLength={120}
+              disabled={isSubmitting}
+              className={`${inputBase} ${
+                errors.delegationResponsible ? inputError : inputNormal
+              }`}
+            />
+            {errors.delegationResponsible ? (
+              <p className="text-xs text-rose-600">
+                {errors.delegationResponsible}
+              </p>
+            ) : (
+              <p className="text-xs text-slate-500">
+                Opcional. Caso disponha desta informação, indique o responsável pela sua delegação.
+              </p>
+            )}
+          </div>
         </div>
       </div>
 

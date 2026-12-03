@@ -296,15 +296,17 @@ export default async function RegistrationDetailPage({ params }: Props) {
               </p>
             </div>
 
-            {registration.delegation_responsible && (
-              <div>
-                <span className="text-slate-400">Responsável da Delegação:</span>
+            <div>
+              <span className="text-slate-400">Responsável da Delegação:</span>
+              {registration.delegation_responsible ? (
                 <p className="font-semibold text-blue-900 mt-0.5 flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-blue-600" />
                   {registration.delegation_responsible}
                 </p>
-              </div>
-            )}
+              ) : (
+                <p className="text-slate-400 font-normal italic mt-0.5">Não informado</p>
+              )}
+            </div>
           </div>
         </div>
 

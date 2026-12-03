@@ -393,10 +393,10 @@ async function runTests() {
     const res = publicRegistrationSchema.safeParse(
       baseValidPayload({
         participantCategory: cat,
-        delegationResponsible: cat === "Delegado" ? "Pastor António" : null,
+        delegationResponsible: null,
       })
     );
-    assert(res.success, `Categoria de participação aceite: ${cat}`);
+    assert(res.success, `Categoria de participação aceite sem Responsável da Delegação: ${cat}`);
   }
   assert(
     !publicRegistrationSchema.safeParse(
@@ -410,11 +410,31 @@ async function runTests() {
     ).success,
     "Rejeita Categoria de Participação antiga ('Delegado Efetivo')"
   );
+  const delegateWithoutResp = publicRegistrationSchema.safeParse(
+    baseValidPayload({ participantCategory: "Delegado", delegationResponsible: "   " })
+  );
+  assert(
+    delegateWithoutResp.success && delegateWithoutResp.data.delegationResponsible === null,
+    "Delegado com Responsável da Delegação vazio/espaços normaliza para null e passa"
+  );
+  const delegateWithResp = publicRegistrationSchema.safeParse(
+    baseValidPayload({
+      participantCategory: "Delegado",
+      delegationResponsible: "  Pastor António  ",
+    })
+  );
+  assert(
+    delegateWithResp.success && delegateWithResp.data.delegationResponsible === "Pastor António",
+    "Delegado com Responsável da Delegação preenchido faz trim e passa"
+  );
   assert(
     !publicRegistrationSchema.safeParse(
-      baseValidPayload({ participantCategory: "Delegado", delegationResponsible: null })
+      baseValidPayload({
+        participantCategory: "Delegado",
+        delegationResponsible: "A".repeat(121),
+      })
     ).success,
-    "Exige Responsável da Delegação quando Categoria = 'Delegado'"
+    "Rejeita Responsável da Delegação acima de 120 caracteres"
   );
 
   assert(
@@ -473,6 +493,17 @@ async function runTests() {
       formSource.includes('id="ageGroup"') &&
       formSource.includes("readOnly"),
     "Campos birthDate e ageGroup (readOnly/automático) presentes no formulário"
+  );
+  const delegRespBlockIdx = formSource.indexOf('id="delegationResponsible"');
+  const delegRespLabelSlice =
+    delegRespBlockIdx > 0 ? formSource.slice(Math.max(0, delegRespBlockIdx - 450), delegRespBlockIdx + 120) : "";
+  assert(
+    delegRespBlockIdx !== -1 &&
+      delegRespLabelSlice.includes("Responsável da Delegação") &&
+      delegRespLabelSlice.includes("(Opcional)") &&
+      !delegRespLabelSlice.includes("text-rose-500") &&
+      !formSource.slice(delegRespBlockIdx, delegRespBlockIdx + 400).includes("required"),
+    "Campo Responsável da Delegação permanece visível como opcional e sem obrigatoriedade"
   );
 
   // 8. Helpers de compatibilidade com registos históricos
@@ -778,10 +809,67 @@ async function runTests() {
           );
         }
 
-        // Confirma preservação de registos históricos com 'Convidado' e 'Catecúmeno'
+        // Verifica opcionalidade SQL de p_delegation_responsible com 'Delegado' (Migração 00015)
+        const optDelegKey = `test-deleg-optional-${Date.now()}`;
+        const { data: rpcOptDeleg, error: rpcOptDelegErr } = await adminClient.rpc(
+          "submit_public_registration",
+          {
+            p_conference_id: conf.id,
+            p_idempotency_key: optDelegKey,
+            p_full_name: "Teste Delegado Sem Responsavel",
+            p_sex: "Masculino",
+            p_phone: "+244923888781",
+            p_email: "teste.delegopt@cdjluanda.ao",
+            p_marital_status: "Solteiro",
+            p_birth_date: testBirthDate,
+            p_age_group: "Adolescente",
+            p_education_level: "11ª Classe",
+            p_local_church: "Monte Sinai",
+            p_ecclesiastical_district: "LC",
+            p_municipality: "Belas",
+            p_member_category: "À Prova",
+            p_organizational_role: "Delegado(a)",
+            p_custom_role: null,
+            p_participant_category: "Delegado",
+            p_delegation_responsible: null,
+            p_organization_id: null,
+          }
+        );
+        if (!rpcOptDelegErr && rpcOptDeleg?.registration_code) {
+          const { data: persistedOpt } = await adminClient
+            .from("registrations")
+            .select("delegation_responsible")
+            .eq("registration_code", rpcOptDeleg.registration_code)
+            .single();
+          assert(
+            persistedOpt && persistedOpt.delegation_responsible === null,
+            "RPC Supabase aceita 'Delegado' sem Responsável da Delegação e grava NULL (Migração 00015)"
+          );
+          await adminClient
+            .from("registrations")
+            .delete()
+            .eq("registration_code", rpcOptDeleg.registration_code);
+        } else if (
+          rpcOptDelegErr &&
+          String(rpcOptDelegErr.message || "").includes("MISSING_DELEGATION_RESPONSIBLE")
+        ) {
+          console.log(
+            "  ⚠️  MIGRAÇÃO 00015 PENDENTE NO SUPABASE CLOUD: 'Delegado' sem Responsável da Delegação ainda rejeitado pela RPC SQL."
+          );
+          console.log(
+            "     → Aplique 'supabase/migrations/00015_optional_delegation_responsible.sql' no SQL Editor do Supabase."
+          );
+        } else {
+          assert(
+            false,
+            `Erro inesperado na RPC ao testar Responsável da Delegação opcional: ${rpcOptDelegErr?.message}`
+          );
+        }
+
+        // Confirma preservação de registos históricos com 'Convidado', 'Catecúmeno' e com/sem delegation_responsible
         const { data: histConv, error: histConvErr } = await adminClient
           .from("registrations")
-          .select("id, participant_category")
+          .select("id, participant_category, delegation_responsible")
           .eq("participant_category", "Convidado")
           .limit(5);
         assert(

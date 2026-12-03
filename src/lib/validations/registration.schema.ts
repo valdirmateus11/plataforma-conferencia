@@ -161,7 +161,10 @@ export const publicRegistrationSchema = z
       })
       .optional()
       .nullable()
-      .transform((val) => (val ? val.trim() : null)),
+      .transform((val) => {
+        const trimmed = val?.trim();
+        return trimmed ? trimmed : null;
+      }),
 
     // -----------------------------------------------------------------------
     // Campos de segurança (anti-bot)
@@ -235,23 +238,6 @@ export const publicRegistrationSchema = z
       });
     }
   })
-  // Validação cruzada: Responsável da Delegação obrigatório para Delegados
-  .refine(
-    (data) => {
-      if (
-        data.participantCategory === "Delegado" &&
-        !data.delegationResponsible
-      ) {
-        return false;
-      }
-      return true;
-    },
-    {
-      message:
-        "Para a categoria 'Delegado', é obrigatório indicar o Responsável da Delegação.",
-      path: ["delegationResponsible"],
-    }
-  )
   // Derivação final garantida no servidor: calcula ageGroup oficial a partir de birthDate
   .transform((data) => {
     const evalResult = evaluateBirthDateAndAgeGroup(data.birthDate);

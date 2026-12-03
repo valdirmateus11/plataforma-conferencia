@@ -31,13 +31,11 @@ import {
   CARGOS_PASTORAIS,
   MEMBER_CATEGORIES,
   PARTICIPANT_CATEGORIES,
-  ORGANIZATIONAL_ROLES,
   evaluateBirthDateAndAgeGroup,
   getTodayInLuandaISO,
   type Intendencia,
   type LuandaMunicipality,
   type ParticipantCategory,
-  type OrganizationalRole,
   type MaritalStatus,
   type EducationLevel,
   type MemberCategory,
@@ -73,7 +71,6 @@ export function RegistrationForm() {
     ecclesiasticalDistrict: "" as Intendencia | "",
     localChurch: "",
     memberCategory: "" as MemberCategory | "",
-    organizationalRole: "" as OrganizationalRole | "",
     participantCategory: PARTICIPANT_CATEGORIES[0] as ParticipantCategory,
     delegationResponsible: "",
     website_url: "", // Honeypot
@@ -200,8 +197,6 @@ export function RegistrationForm() {
       ecclesiasticalDistrict: formData.ecclesiasticalDistrict,
       localChurch: formData.localChurch,
       memberCategory: formData.memberCategory,
-      organizationalRole: formData.organizationalRole,
-      customRole: null,
       participantCategory: formData.participantCategory,
       delegationResponsible: formData.delegationResponsible || null,
       website_url: formData.website_url,
@@ -774,80 +769,35 @@ export function RegistrationForm() {
             Função e Participação
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Defina o seu papel na organização e o tipo de credenciamento.
+            Defina a categoria de participação e, se aplicável, o responsável da delegação.
           </p>
         </div>
 
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Categoria de Participação */}
-            <div>
-              <label
-                htmlFor="participantCategory"
-                className="block text-xs font-medium text-slate-700 mb-1.5"
+          {/* Categoria de Participação */}
+          <div>
+            <label
+              htmlFor="participantCategory"
+              className="block text-xs font-medium text-slate-700 mb-1.5"
+            >
+              Categoria de Participação <span className="text-rose-500">*</span>
+            </label>
+            <div className="relative">
+              <select
+                id="participantCategory"
+                name="participantCategory"
+                value={formData.participantCategory}
+                onChange={handleChange}
+                disabled={isSubmitting}
+                className={selectBase}
               >
-                Categoria de Participação <span className="text-rose-500">*</span>
-              </label>
-              <div className="relative">
-                <select
-                  id="participantCategory"
-                  name="participantCategory"
-                  value={formData.participantCategory}
-                  onChange={handleChange}
-                  disabled={isSubmitting}
-                  className={selectBase}
-                >
-                  {PARTICIPANT_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3.5 top-3 pointer-events-none" />
-              </div>
-            </div>
-
-            {/* Função na Organização */}
-            <div data-error={!!errors.organizationalRole}>
-              <label
-                htmlFor="organizationalRole"
-                className="block text-xs font-medium text-slate-700 mb-1.5"
-              >
-                Função na Organização <span className="text-rose-500">*</span>
-              </label>
-              <div className="relative">
-                <select
-                  id="organizationalRole"
-                  name="organizationalRole"
-                  value={formData.organizationalRole}
-                  onChange={handleChange}
-                  disabled={isSubmitting}
-                  className={`${selectBase} ${
-                    errors.organizationalRole
-                      ? "border-rose-300 bg-rose-50/50"
-                      : ""
-                  } ${
-                    !formData.organizationalRole
-                      ? "text-slate-400"
-                      : "text-slate-900"
-                  }`}
-                >
-                  <option value="" disabled>
-                    Seleccione a função na organização...
+                {PARTICIPANT_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
                   </option>
-                  {ORGANIZATIONAL_ROLES.map((role) => (
-                    <option key={role} value={role} className="text-slate-900">
-                      {role}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3.5 top-3 pointer-events-none" />
-              </div>
-              {errors.organizationalRole && (
-                <p className="mt-1 text-xs text-rose-600">
-                  {errors.organizationalRole}
-                </p>
-              )}
+                ))}
+              </select>
+              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3.5 top-3 pointer-events-none" />
             </div>
           </div>
 

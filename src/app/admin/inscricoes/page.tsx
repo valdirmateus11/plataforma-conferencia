@@ -327,7 +327,7 @@ export default async function AdminInscricoesPage({ searchParams }: SearchProps)
                   <th className="py-3 px-4">Nome / Perfil Etário</th>
                   <th className="py-3 px-4">Telefone / E-mail</th>
                   <th className="py-3 px-4">Cargo Pastoral / Intendência</th>
-                  <th className="py-3 px-4">Categoria / Função</th>
+                  <th className="py-3 px-4">Participação</th>
                   <th className="py-3 px-4">Estado</th>
                   <th className="py-3 px-4 text-right">Ação</th>
                 </tr>
@@ -373,9 +373,11 @@ export default async function AdminInscricoesPage({ searchParams }: SearchProps)
                     </td>
                     <td className="py-3.5 px-4">
                       <p className="font-medium text-slate-800">{reg.participant_category}</p>
-                      <p className="text-[11px] text-slate-400">
-                        {formatOrganizationalRole(reg.organizational_role, reg.custom_role)}
-                      </p>
+                      {reg.organizational_role && (
+                        <p className="text-[11px] text-slate-400">
+                          {formatOrganizationalRole(reg.organizational_role, reg.custom_role)}
+                        </p>
+                      )}
                     </td>
                     <td className="py-3.5 px-4">
                       <span

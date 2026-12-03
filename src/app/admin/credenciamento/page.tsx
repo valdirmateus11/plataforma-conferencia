@@ -244,7 +244,7 @@ export default async function AdminCredenciamentoPage({ searchParams }: SearchPr
               <tr className="border-b border-slate-100 bg-slate-50/75 text-slate-600 font-semibold text-[11px] uppercase tracking-wider">
                 <th className="py-3 px-4">Código / Participante</th>
                 <th className="py-3 px-4">Cargo Pastoral / Intendência</th>
-                <th className="py-3 px-4">Função / Categoria</th>
+                <th className="py-3 px-4">Participação</th>
                 <th className="py-3 px-4">Estado Inscrição</th>
                 <th className="py-3 px-4 text-right">Ação de Credenciamento</th>
               </tr>
@@ -296,14 +296,16 @@ export default async function AdminCredenciamentoPage({ searchParams }: SearchPr
                       </div>
                     </td>
 
-                    {/* Função e Categoria */}
+                    {/* Categoria de Participação */}
                     <td className="py-3.5 px-4">
                       <div className="font-medium text-slate-900 text-xs">
                         {reg.participant_category}
                       </div>
-                      <div className="text-[11px] text-slate-500">
-                        {formatOrganizationalRole(reg.organizational_role, reg.custom_role)}
-                      </div>
+                      {reg.organizational_role && (
+                        <div className="text-[11px] text-slate-500">
+                          {formatOrganizationalRole(reg.organizational_role, reg.custom_role)}
+                        </div>
+                      )}
                     </td>
 
                     {/* Estado de Inscrição */}

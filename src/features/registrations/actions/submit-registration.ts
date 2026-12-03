@@ -159,8 +159,6 @@ export async function submitRegistration(
         p_ecclesiastical_district: data.ecclesiasticalDistrict,
         p_municipality: data.municipality,
         p_member_category: data.memberCategory,
-        p_organizational_role: data.organizationalRole,
-        p_custom_role: null,
         p_participant_category: data.participantCategory,
         p_delegation_responsible: data.delegationResponsible ?? null,
         p_organization_id: null,

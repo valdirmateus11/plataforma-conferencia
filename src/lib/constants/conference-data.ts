@@ -257,18 +257,6 @@ export const PARTICIPANT_CATEGORIES = [
 export type ParticipantCategory = (typeof PARTICIPANT_CATEGORIES)[number];
 
 // ===========================================================================
-// FUNÇÕES NA ORGANIZAÇÃO
-// ===========================================================================
-
-export const ORGANIZATIONAL_ROLES = [
-  "Diretor(a) Local",
-  "Delegado(a)",
-  "Membro da Direção Distrital",
-] as const;
-
-export type OrganizationalRole = (typeof ORGANIZATIONAL_ROLES)[number];
-
-// ===========================================================================
 // HELPERS DE VALIDAÇÃO E CÁLCULO DE IDADE / FAIXA-ETÁRIA
 // ===========================================================================
 

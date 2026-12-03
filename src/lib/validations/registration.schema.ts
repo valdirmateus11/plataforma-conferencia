@@ -6,7 +6,6 @@ import {
   INTENDENCIAS,
   MEMBER_CATEGORIES,
   PARTICIPANT_CATEGORIES,
-  ORGANIZATIONAL_ROLES,
   isValidCargoParaIntendencia,
   evaluateBirthDateAndAgeGroup,
 } from "@/lib/constants/conference-data";
@@ -22,7 +21,6 @@ export {
   INTENDENCIA_OPTIONS,
   MEMBER_CATEGORIES,
   PARTICIPANT_CATEGORIES,
-  ORGANIZATIONAL_ROLES,
   CARGOS_PASTORAIS,
   formatIntendencia,
 } from "@/lib/constants/conference-data";
@@ -130,20 +128,6 @@ export const publicRegistrationSchema = z
     // -----------------------------------------------------------------------
     // Função e Participação
     // -----------------------------------------------------------------------
-    organizationalRole: z
-      .string()
-      .refine(
-        (val) => (ORGANIZATIONAL_ROLES as readonly string[]).includes(val),
-        { message: "Seleccione uma função válida da lista." }
-      ),
-
-    customRole: z
-      .string()
-      .max(80)
-      .optional()
-      .nullable()
-      .transform(() => null),
-
     participantCategory: z
       .string()
       .refine(
@@ -244,7 +228,6 @@ export const publicRegistrationSchema = z
     return {
       ...data,
       ageGroup: evalResult.ageGroup!,
-      customRole: null,
     };
   });
 

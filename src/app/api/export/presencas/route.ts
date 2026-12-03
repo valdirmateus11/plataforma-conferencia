@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentAdmin } from "@/features/administration/actions/auth-actions";
 import { generateCsvContent } from "@/lib/export/sanitize";
-import { formatGender, formatOrganizationalRole, formatBirthDate } from "@/lib/utils";
+import { formatGender, formatBirthDate } from "@/lib/utils";
 import { formatIntendencia } from "@/lib/constants/conference-data";
 import { CONFERENCE_CONFIG } from "@/lib/config";
 import { checkExportRateLimit } from "@/lib/security/rate-limit";
@@ -107,7 +107,6 @@ export async function GET(request: NextRequest) {
     "Cargo Pastoral",
     "Município de Residência",
     "Categoria de Membro",
-    "Função Organizacional",
     "Categoria de Participação",
     "Estado de Presença",
     "Data/Hora de Registo",
@@ -132,7 +131,6 @@ export async function GET(request: NextRequest) {
       reg?.local_church || "—",
       reg?.municipality || "—",
       reg?.member_category || "—",
-      formatOrganizationalRole(reg?.organizational_role, reg?.custom_role),
       reg?.participant_category || "—",
       "Presente",
       new Date(att.recorded_at).toLocaleString("pt-PT"),

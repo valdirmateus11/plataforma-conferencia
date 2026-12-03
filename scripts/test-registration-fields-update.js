@@ -60,7 +60,6 @@ const {
   CARGOS_PASTORAIS,
   MEMBER_CATEGORIES,
   PARTICIPANT_CATEGORIES,
-  ORGANIZATIONAL_ROLES,
   isValidCargoParaIntendencia,
   formatIntendencia,
   evaluateBirthDateAndAgeGroup,
@@ -134,8 +133,6 @@ function baseValidPayload(overrides = {}) {
     ecclesiasticalDistrict: "LC",
     localChurch: "São Paulo",
     memberCategory: "Efectivo",
-    organizationalRole: "Delegado(a)",
-    customRole: null,
     participantCategory: "Comissão Organizadora",
     delegationResponsible: null,
     website_url: "",
@@ -438,32 +435,26 @@ async function runTests() {
   );
 
   assert(
-    ORGANIZATIONAL_ROLES.length === 3 &&
-      ORGANIZATIONAL_ROLES[0] === "Diretor(a) Local" &&
-      ORGANIZATIONAL_ROLES[1] === "Delegado(a)" &&
-      ORGANIZATIONAL_ROLES[2] === "Membro da Direção Distrital",
-    "Existem exactamente 3 Funções na Organização (sem 'Outro')"
+    constants.ORGANIZATIONAL_ROLES === undefined,
+    "Constante ORGANIZATIONAL_ROLES removida de conference-data.ts"
   );
-  for (const role of ORGANIZATIONAL_ROLES) {
-    assert(
-      publicRegistrationSchema.safeParse(baseValidPayload({ organizationalRole: role })).success,
-      `Função na Organização aceite: ${role}`
-    );
-  }
+  const parsedWithoutOrgRole = publicRegistrationSchema.safeParse(baseValidPayload());
   assert(
-    !publicRegistrationSchema.safeParse(baseValidPayload({ organizationalRole: "Outro" })).success,
-    "Rejeita opção antiga 'Outro' em Função na Organização"
+    parsedWithoutOrgRole.success && !("organizationalRole" in parsedWithoutOrgRole.data),
+    "Schema Zod aceita submissão sem campo organizationalRole (removido do fluxo)"
   );
-  const cleanedCustomRole = publicRegistrationSchema.parse(
-    baseValidPayload({ organizationalRole: "Delegado(a)", customRole: "Texto residual" })
-  );
-  assert(cleanedCustomRole.customRole === null, "Schema força customRole = null");
 
   // 7. Verificações no componente de formulário UI
   console.log("\n[7] Comportamento de UI no formulário público:");
   const formSource = fs.readFileSync(
     path.join(ROOT_DIR, "src/components/forms/registration-form.tsx"),
     "utf8"
+  );
+  assert(
+    !formSource.includes("organizationalRole") &&
+      !formSource.includes("ORGANIZATIONAL_ROLES") &&
+      !formSource.includes("Função na Organização"),
+    "Campo 'Função na Organização' completamente removido do formulário público"
   );
   assert(
     formSource.includes("MEMBER_CATEGORIES.map") && !formSource.includes("Catecúmeno"),
@@ -675,7 +666,6 @@ async function runTests() {
               persisted?.member_category === "À Prova" &&
               persisted?.local_church === "Monte Sinai" &&
               persisted?.ecclesiastical_district === "LC" &&
-              persisted?.organizational_role === "Delegado(a)" &&
               persisted?.participant_category === "Comissão Organizadora",
             "Valores v2 persistidos integralmente na tabela registrations"
           );
@@ -863,6 +853,63 @@ async function runTests() {
           assert(
             false,
             `Erro inesperado na RPC ao testar Responsável da Delegação opcional: ${rpcOptDelegErr?.message}`
+          );
+        }
+
+        // Verifica remoção de p_organizational_role na RPC + opcionalidade de delegação (Migração 00016)
+        const noOrgRoleKey = `test-no-org-role-${Date.now()}`;
+        const { data: rpcNoOrg, error: rpcNoOrgErr } = await adminClient.rpc(
+          "submit_public_registration",
+          {
+            p_conference_id: conf.id,
+            p_idempotency_key: noOrgRoleKey,
+            p_full_name: "Teste Sem Funcao Organizacao",
+            p_sex: "Masculino",
+            p_phone: "+244923888782",
+            p_email: "teste.noorgrole@cdjluanda.ao",
+            p_marital_status: "Solteiro",
+            p_birth_date: testBirthDate,
+            p_age_group: "Adolescente",
+            p_education_level: "11ª Classe",
+            p_local_church: "Monte Sinai",
+            p_ecclesiastical_district: "LC",
+            p_municipality: "Belas",
+            p_member_category: "À Prova",
+            p_participant_category: "Delegado",
+            p_delegation_responsible: null,
+            p_organization_id: null,
+          }
+        );
+        if (!rpcNoOrgErr && rpcNoOrg?.registration_code) {
+          const { data: persistedNoOrg } = await adminClient
+            .from("registrations")
+            .select("organizational_role, delegation_responsible")
+            .eq("registration_code", rpcNoOrg.registration_code)
+            .single();
+          assert(
+            persistedNoOrg &&
+              persistedNoOrg.organizational_role === null &&
+              persistedNoOrg.delegation_responsible === null,
+            "RPC Supabase aceita nova inscrição sem organizational_role e sem delegation_responsible (Migração 00016)"
+          );
+          await adminClient
+            .from("registrations")
+            .delete()
+            .eq("registration_code", rpcNoOrg.registration_code);
+        } else if (
+          rpcNoOrgErr &&
+          String(rpcNoOrgErr.message || "").includes("INVALID_ORGANIZATIONAL_ROLE")
+        ) {
+          console.log(
+            "  ⚠️  MIGRAÇÃO 00016 PENDENTE NO SUPABASE CLOUD: submissão sem p_organizational_role ainda rejeitada pela RPC SQL."
+          );
+          console.log(
+            "     → Aplique 'supabase/migrations/00016_remove_organizational_role.sql' no SQL Editor do Supabase."
+          );
+        } else {
+          assert(
+            false,
+            `Erro inesperado na RPC ao testar submissão sem organizational_role: ${rpcNoOrgErr?.message}`
           );
         }
 

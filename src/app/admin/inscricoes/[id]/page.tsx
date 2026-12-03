@@ -289,12 +289,14 @@ export default async function RegistrationDetailPage({ params }: Props) {
               </p>
             </div>
 
-            <div>
-              <span className="text-slate-400">Função na Organização:</span>
-              <p className="font-semibold text-slate-900 mt-0.5">
-                {formatOrganizationalRole(registration.organizational_role, registration.custom_role)}
-              </p>
-            </div>
+            {registration.organizational_role && (
+              <div>
+                <span className="text-slate-400">Função na Organização (Histórico):</span>
+                <p className="font-semibold text-slate-700 mt-0.5">
+                  {formatOrganizationalRole(registration.organizational_role, registration.custom_role)}
+                </p>
+              </div>
+            )}
 
             <div>
               <span className="text-slate-400">Responsável da Delegação:</span>

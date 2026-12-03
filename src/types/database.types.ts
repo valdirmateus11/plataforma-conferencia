@@ -59,7 +59,8 @@ export type Registration = {
   municipality: string;
   /** Categoria de Membro ('À Prova' | 'Efectivo'; 'Catecúmeno' apenas histórico). Nullable. */
   member_category: string | null;
-  organizational_role: string;
+  /** Campo descontinuado em novas inscrições (apenas registos históricos). Nullable. */
+  organizational_role: string | null;
   /** Especificação da função histórica quando organizational_role = 'Outro'. Nullable. */
   custom_role: string | null;
   /** Categoria de Participação ('Delegado' | 'Comissão Organizadora'; histórico inclui 'Convidado' e 'Delegado Efetivo'). */
@@ -204,7 +205,6 @@ export type Database = {
             | "local_church"
             | "ecclesiastical_district"
             | "municipality"
-            | "organizational_role"
             | "participant_category"
           >;
         Update: Partial<Registration>;

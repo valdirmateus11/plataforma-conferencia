@@ -57,7 +57,7 @@ export type Registration = {
   /** Intendência Eclesiástica (LC | VC | TBKK; histórico preservado). */
   ecclesiastical_district: string;
   municipality: string;
-  /** Categoria de Membro ('Catecúmeno' | 'À Prova' | 'Efectivo'). Nullable para compatibilidade histórica. */
+  /** Categoria de Membro ('À Prova' | 'Efectivo'; 'Catecúmeno' apenas histórico). Nullable. */
   member_category: string | null;
   organizational_role: string;
   /** Especificação da função histórica quando organizational_role = 'Outro'. Nullable. */

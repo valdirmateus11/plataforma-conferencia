@@ -243,6 +243,7 @@ export default async function AdminInscricoesPage({ searchParams }: SearchProps)
                   {mc}
                 </option>
               ))}
+              <option value="Catecúmeno">Catecúmeno (Histórico)</option>
             </select>
           </div>
 

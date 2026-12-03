@@ -172,6 +172,7 @@ export function ExportFilterCard({ sessions }: ExportFilterCardProps) {
                   {mc}
                 </option>
               ))}
+              <option value="Catecúmeno">Catecúmeno (Histórico)</option>
             </select>
           </div>
         </div>

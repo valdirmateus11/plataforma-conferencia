@@ -124,7 +124,7 @@ export const publicRegistrationSchema = z
     memberCategory: z
       .string()
       .refine((val) => (MEMBER_CATEGORIES as readonly string[]).includes(val), {
-        message: "Seleccione uma categoria de membro válida.",
+        message: "Seleccione uma categoria de membro válida (À Prova ou Efectivo).",
       }),
 
     // -----------------------------------------------------------------------

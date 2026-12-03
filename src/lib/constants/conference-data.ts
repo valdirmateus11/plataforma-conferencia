@@ -241,7 +241,7 @@ export const ALL_CARGOS_PASTORAIS: string[] = Object.values(CARGOS_PASTORAIS).fl
 // CATEGORIA DE MEMBRO
 // ===========================================================================
 
-export const MEMBER_CATEGORIES = ["Catecúmeno", "À Prova", "Efectivo"] as const;
+export const MEMBER_CATEGORIES = ["À Prova", "Efectivo"] as const;
 
 export type MemberCategory = (typeof MEMBER_CATEGORIES)[number];
 

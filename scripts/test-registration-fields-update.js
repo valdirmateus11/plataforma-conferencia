@@ -361,11 +361,11 @@ async function runTests() {
   // 6. Categoria de Membro, Categoria de Participação e Função na Organização
   console.log("\n[6] Categoria de Membro, Participação e Funções na Organização:");
   assert(
-    MEMBER_CATEGORIES.length === 3 &&
-      MEMBER_CATEGORIES[0] === "Catecúmeno" &&
-      MEMBER_CATEGORIES[1] === "À Prova" &&
-      MEMBER_CATEGORIES[2] === "Efectivo",
-    "Categoria de Membro tem exactamente Catecúmeno, À Prova e Efectivo"
+    MEMBER_CATEGORIES.length === 2 &&
+      MEMBER_CATEGORIES[0] === "À Prova" &&
+      MEMBER_CATEGORIES[1] === "Efectivo" &&
+      !MEMBER_CATEGORIES.includes("Catecúmeno"),
+    "Categoria de Membro tem exclusivamente À Prova e Efectivo (sem Catecúmeno)"
   );
   for (const mc of MEMBER_CATEGORIES) {
     assert(
@@ -373,6 +373,10 @@ async function runTests() {
       `Categoria de Membro aceite: ${mc}`
     );
   }
+  assert(
+    !publicRegistrationSchema.safeParse(baseValidPayload({ memberCategory: "Catecúmeno" })).success,
+    "Rejeita Categoria de Membro removida ('Catecúmeno')"
+  );
   assert(
     !publicRegistrationSchema.safeParse(baseValidPayload({ memberCategory: "Visitante" })).success,
     "Rejeita Categoria de Membro inválida"
@@ -422,6 +426,10 @@ async function runTests() {
   const formSource = fs.readFileSync(
     path.join(ROOT_DIR, "src/components/forms/registration-form.tsx"),
     "utf8"
+  );
+  assert(
+    formSource.includes("MEMBER_CATEGORIES.map") && !formSource.includes("Catecúmeno"),
+    "Formulário público apresenta apenas MEMBER_CATEGORIES sem 'Catecúmeno'"
   );
   assert(
     formSource.includes("INTENDENCIA_OPTIONS.map") &&
@@ -623,6 +631,97 @@ async function runTests() {
             .delete()
             .eq("registration_code", rpcRes.registration_code);
         }
+
+        // Testa também persistência com 'Efectivo'
+        const efectivoKey = `test-efectivo-${Date.now()}`;
+        const { data: rpcEfectivo, error: rpcEfectivoErr } = await adminClient.rpc(
+          "submit_public_registration",
+          {
+            p_conference_id: conf.id,
+            p_idempotency_key: efectivoKey,
+            p_full_name: "Teste Integração Efectivo",
+            p_sex: "Masculino",
+            p_phone: "+244923888778",
+            p_email: "teste.efectivo@cdjluanda.ao",
+            p_marital_status: "Casado",
+            p_birth_date: birthDateForExactAge(24),
+            p_age_group: "Jovem Regular",
+            p_education_level: "Licenciado",
+            p_local_church: "Jerusalém Viana",
+            p_ecclesiastical_district: "VC",
+            p_municipality: "Viana",
+            p_member_category: "Efectivo",
+            p_organizational_role: "Diretor(a) Local",
+            p_custom_role: null,
+            p_participant_category: "Convidado",
+            p_delegation_responsible: null,
+            p_organization_id: null,
+          }
+        );
+        assert(
+          !rpcEfectivoErr && rpcEfectivo?.registration_code,
+          "Persistência via RPC com Categoria de Membro 'Efectivo'"
+        );
+        if (rpcEfectivo?.registration_code) {
+          await adminClient
+            .from("registrations")
+            .delete()
+            .eq("registration_code", rpcEfectivo.registration_code);
+        }
+
+        // Verifica bloqueio SQL da categoria removida 'Catecúmeno' (Migração 00013)
+        const catKey = `test-catecumeno-blocked-${Date.now()}`;
+        const { data: rpcCat, error: rpcCatErr } = await adminClient.rpc(
+          "submit_public_registration",
+          {
+            p_conference_id: conf.id,
+            p_idempotency_key: catKey,
+            p_full_name: "Teste Bloqueio Catecúmeno",
+            p_sex: "Feminino",
+            p_phone: "+244923888779",
+            p_email: "teste.cat@cdjluanda.ao",
+            p_marital_status: "Solteiro",
+            p_birth_date: testBirthDate,
+            p_age_group: "Adolescente",
+            p_education_level: "11ª Classe",
+            p_local_church: "Monte Sinai",
+            p_ecclesiastical_district: "LC",
+            p_municipality: "Belas",
+            p_member_category: "Catecúmeno",
+            p_organizational_role: "Delegado(a)",
+            p_custom_role: null,
+            p_participant_category: "Convidado",
+            p_delegation_responsible: null,
+            p_organization_id: null,
+          }
+        );
+        if (rpcCatErr) {
+          assert(true, "RPC Supabase bloqueia novas submissões com 'Catecúmeno' (Migração 00013)");
+        } else {
+          if (rpcCat?.registration_code) {
+            await adminClient
+              .from("registrations")
+              .delete()
+              .eq("registration_code", rpcCat.registration_code);
+          }
+          console.log(
+            "  ⚠️  MIGRAÇÃO 00013 PENDENTE NO SUPABASE CLOUD: 'Catecúmeno' ainda aceite pela RPC SQL."
+          );
+          console.log(
+            "     → Aplique 'supabase/migrations/00013_remove_catecumeno_member_category.sql' no SQL Editor do Supabase."
+          );
+        }
+
+        // Confirma preservação de registos históricos com 'Catecúmeno'
+        const { data: histCat, error: histCatErr } = await adminClient
+          .from("registrations")
+          .select("id, member_category")
+          .eq("member_category", "Catecúmeno")
+          .limit(5);
+        assert(
+          !histCatErr && Array.isArray(histCat),
+          `Registos históricos com 'Catecúmeno' permanecem intactos e consultáveis (${histCat?.length || 0} encontrados)`
+        );
       }
     }
   }

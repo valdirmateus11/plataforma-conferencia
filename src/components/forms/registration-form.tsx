@@ -244,15 +244,12 @@ export function RegistrationForm() {
       sessionStorage.setItem(
         CONFERENCE_CONFIG.successStorageKey,
         JSON.stringify({
-          code: result.registrationCode,
           name: result.fullName,
           submittedAt: result.submittedAt,
         })
       );
 
-      router.push(
-        `/inscricao/sucesso?code=${encodeURIComponent(result.registrationCode)}`
-      );
+      router.push("/inscricao/sucesso");
     } catch {
       setGeneralError(
         "Ocorreu uma falha inesperada na submissão. Por favor, tente novamente."
@@ -861,8 +858,7 @@ export function RegistrationForm() {
 
         <p className="text-center text-xs text-slate-400 mt-3 leading-relaxed">
           Ao submeter, os seus dados serão registados de forma confidencial para a{" "}
-          {CONFERENCE_CONFIG.editionLabel}. Será gerado um código único de
-          inscrição para credenciamento no evento.
+          {CONFERENCE_CONFIG.editionLabel}.
         </p>
       </div>
     </form>

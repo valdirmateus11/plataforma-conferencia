@@ -15,7 +15,6 @@ import {
 export type SubmitRegistrationResult =
   | {
       success: true;
-      registrationCode: string;
       fullName: string;
       submittedAt: string;
       message?: string;
@@ -49,7 +48,6 @@ export async function submitRegistration(
   if (rawInput.website_url && rawInput.website_url.trim().length > 0) {
     return {
       success: true,
-      registrationCode: `${CONFERENCE_CONFIG.codePrefix}-BOT-OK`,
       fullName: rawInput.fullName || "Participante",
       submittedAt: new Date().toISOString(),
     };
@@ -226,14 +224,12 @@ export async function submitRegistration(
 
     const typedResult = rpcResult as {
       status: string;
-      registration_code: string;
       submitted_at: string;
       message?: string;
     };
 
     return {
       success: true,
-      registrationCode: typedResult.registration_code,
       fullName: data.fullName,
       submittedAt: typedResult.submitted_at || new Date().toISOString(),
       message: typedResult.message,

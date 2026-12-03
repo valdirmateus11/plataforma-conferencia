@@ -324,7 +324,7 @@ export default async function AdminDashboardPage() {
                   {recentRegistrations.map((reg) => (
                     <tr key={reg.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-3 font-mono font-semibold text-blue-600">
-                        {reg.registration_code}
+                        {reg.registration_code || "—"}
                       </td>
                       <td className="py-3 font-medium text-slate-900">
                         <div className="flex items-center gap-1.5">

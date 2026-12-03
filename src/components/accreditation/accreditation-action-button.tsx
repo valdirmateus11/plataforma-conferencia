@@ -19,7 +19,7 @@ import type { RegistrationStatus } from "@/types/database.types";
 
 interface AccreditationActionButtonProps {
   registrationId: string;
-  registrationCode: string;
+  registrationCode?: string | null;
   participantName: string;
   status: RegistrationStatus;
   accreditation: {
@@ -140,7 +140,8 @@ export function AccreditationActionButton({
 
                   <p className="text-xs text-slate-600 leading-relaxed">
                     A revogação de credenciamento cancela o crachá ativo de{" "}
-                    <strong>{participantName}</strong> ({registrationCode}). Esta operação é sensível
+                    <strong>{participantName}</strong>
+                    {registrationCode ? ` (${registrationCode})` : ""}. Esta operação é sensível
                     e será gravada permanentemente na auditoria imutável.
                   </p>
 
@@ -253,7 +254,9 @@ export function AccreditationActionButton({
             <div className="bg-slate-200/50 p-3.5 rounded-xl border border-slate-300/80 space-y-1 text-xs">
               <div className="text-slate-600 text-xs">Participante Confirmado:</div>
               <div className="text-sm font-bold text-slate-900">{participantName}</div>
-              <div className="font-mono text-emerald-700 font-semibold">{registrationCode}</div>
+              {registrationCode && (
+                <div className="font-mono text-emerald-700 font-semibold">{registrationCode}</div>
+              )}
             </div>
 
             <p className="text-xs text-slate-600">

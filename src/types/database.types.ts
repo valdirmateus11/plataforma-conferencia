@@ -37,7 +37,8 @@ export type Registration = {
   id: string;
   conference_id: string;
   idempotency_key: string;
-  registration_code: string;
+  /** Código legado de inscrição (NULL em novas inscrições; histórico preservado). */
+  registration_code: string | null;
   full_name: string;
   sex: string;
   /** Estado civil ('Solteiro' | 'Casado'). Nullable para compatibilidade com registos históricos. */
@@ -198,7 +199,6 @@ export type Database = {
             Registration,
             | "conference_id"
             | "idempotency_key"
-            | "registration_code"
             | "full_name"
             | "sex"
             | "phone"

@@ -96,9 +96,11 @@ export default async function RegistrationDetailPage({ params }: Props) {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <div className="flex items-center gap-3">
-              <span className="font-mono text-xl sm:text-2xl font-bold text-blue-600 bg-blue-50 px-3 py-1 rounded-xl border border-blue-200">
-                {registration.registration_code}
-              </span>
+              {registration.registration_code && (
+                <span className="font-mono text-xl sm:text-2xl font-bold text-blue-600 bg-blue-50 px-3 py-1 rounded-xl border border-blue-200">
+                  {registration.registration_code}
+                </span>
+              )}
 
               <span
                 className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${

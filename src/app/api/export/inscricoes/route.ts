@@ -141,7 +141,7 @@ export async function GET(request: NextRequest) {
     };
 
     return [
-      r.registration_code,
+      r.registration_code || "—",
       r.full_name,
       formatGender(r.sex),
       r.marital_status || "—",

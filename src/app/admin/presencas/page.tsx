@@ -330,9 +330,11 @@ export default async function AdminPresencasPage({ searchParams }: SearchProps) 
                 {participants.map((p) => (
                   <tr key={p.id} className="hover:bg-slate-50/60 transition">
                     <td className="py-3.5 px-4">
-                      <span className="inline-block px-2 py-0.5 font-mono font-bold text-xs bg-slate-900 text-white rounded-md mb-1 shadow-sm">
-                        {p.registration_code}
-                      </span>
+                      {p.registration_code && (
+                        <span className="inline-block px-2 py-0.5 font-mono font-bold text-xs bg-slate-900 text-white rounded-md mb-1 shadow-sm">
+                          {p.registration_code}
+                        </span>
+                      )}
                       <div className="font-bold text-slate-900 text-xs">{p.full_name}</div>
                       <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-0.5">
                         <Phone className="w-3 h-3 text-slate-400" />

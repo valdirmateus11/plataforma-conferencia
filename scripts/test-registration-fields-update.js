@@ -496,6 +496,31 @@ async function runTests() {
       !formSource.slice(delegRespBlockIdx, delegRespBlockIdx + 400).includes("required"),
     "Campo Responsável da Delegação permanece visível como opcional e sem obrigatoriedade"
   );
+  assert(
+    !formSource.includes("registrationCode") &&
+      !formSource.includes("?code=") &&
+      !formSource.includes("código único de"),
+    "Formulário público não referencia nem redirecciona com código de inscrição"
+  );
+  const successSource = fs.readFileSync(
+    path.join(ROOT_DIR, "src/app/inscricao/sucesso/page.tsx"),
+    "utf8"
+  );
+  assert(
+    !successSource.includes("registrationCode") &&
+      !successSource.includes("Código Único") &&
+      !successSource.includes("handleCopyCode") &&
+      !successSource.includes("Apresente este código"),
+    "Página de sucesso não apresenta nem menciona código ou ID de inscrição"
+  );
+  const actionSource = fs.readFileSync(
+    path.join(ROOT_DIR, "src/features/registrations/actions/submit-registration.ts"),
+    "utf8"
+  );
+  assert(
+    !actionSource.includes("registrationCode") && !actionSource.includes("-BOT-OK"),
+    "Server Action submitRegistration não devolve código de inscrição ao cliente"
+  );
 
   // 8. Helpers de compatibilidade com registos históricos
   console.log("\n[8] Compatibilidade com Registos Históricos:");
@@ -645,21 +670,22 @@ async function runTests() {
         );
 
         assert(
-          !rpcErr && rpcRes?.registration_code,
-          "Persistência completa via RPC (19 parâmetros) com Categoria de Participação 'Comissão Organizadora'"
+          !rpcErr && rpcRes?.status === "created",
+          "Persistência completa via RPC com Categoria de Participação 'Comissão Organizadora'"
         );
 
-        if (rpcRes?.registration_code) {
+        if (!rpcErr && rpcRes?.status === "created") {
           const { data: persisted } = await adminClient
             .from("registrations")
             .select(
-              "marital_status, birth_date, age_group, education_level, member_category, local_church, ecclesiastical_district, organizational_role, participant_category"
+              "id, marital_status, birth_date, age_group, education_level, member_category, local_church, ecclesiastical_district, organizational_role, participant_category"
             )
-            .eq("registration_code", rpcRes.registration_code)
+            .eq("idempotency_key", idempKey)
             .single();
 
           assert(
-            persisted?.marital_status === "Solteiro" &&
+            Boolean(persisted?.id) &&
+              persisted?.marital_status === "Solteiro" &&
               persisted?.birth_date === testBirthDate &&
               persisted?.age_group === "Adolescente" &&
               persisted?.education_level === "11ª Classe" &&
@@ -667,13 +693,13 @@ async function runTests() {
               persisted?.local_church === "Monte Sinai" &&
               persisted?.ecclesiastical_district === "LC" &&
               persisted?.participant_category === "Comissão Organizadora",
-            "Valores v2 persistidos integralmente na tabela registrations"
+            "Valores v2 persistidos integralmente na tabela registrations (com PK UUID preservada)"
           );
 
           await adminClient
             .from("registrations")
             .delete()
-            .eq("registration_code", rpcRes.registration_code);
+            .eq("idempotency_key", idempKey);
         }
 
         // Testa também persistência com 'Efectivo' + 'Delegado'
@@ -703,14 +729,14 @@ async function runTests() {
           }
         );
         assert(
-          !rpcEfectivoErr && rpcEfectivo?.registration_code,
+          !rpcEfectivoErr && rpcEfectivo?.status === "created",
           "Persistência via RPC com 'Efectivo' e Categoria de Participação 'Delegado'"
         );
-        if (rpcEfectivo?.registration_code) {
+        if (!rpcEfectivoErr) {
           await adminClient
             .from("registrations")
             .delete()
-            .eq("registration_code", rpcEfectivo.registration_code);
+            .eq("idempotency_key", efectivoKey);
         }
 
         // Verifica bloqueio SQL da categoria removida 'Catecúmeno' (Migração 00013)
@@ -825,11 +851,11 @@ async function runTests() {
             p_organization_id: null,
           }
         );
-        if (!rpcOptDelegErr && rpcOptDeleg?.registration_code) {
+        if (!rpcOptDelegErr) {
           const { data: persistedOpt } = await adminClient
             .from("registrations")
             .select("delegation_responsible")
-            .eq("registration_code", rpcOptDeleg.registration_code)
+            .eq("idempotency_key", optDelegKey)
             .single();
           assert(
             persistedOpt && persistedOpt.delegation_responsible === null,
@@ -838,7 +864,7 @@ async function runTests() {
           await adminClient
             .from("registrations")
             .delete()
-            .eq("registration_code", rpcOptDeleg.registration_code);
+            .eq("idempotency_key", optDelegKey);
         } else if (
           rpcOptDelegErr &&
           String(rpcOptDelegErr.message || "").includes("MISSING_DELEGATION_RESPONSIBLE")
@@ -856,7 +882,7 @@ async function runTests() {
           );
         }
 
-        // Verifica remoção de p_organizational_role na RPC + opcionalidade de delegação (Migração 00016)
+        // Verifica remoção de p_organizational_role (00016) e não-geração de registration_code (00017)
         const noOrgRoleKey = `test-no-org-role-${Date.now()}`;
         const { data: rpcNoOrg, error: rpcNoOrgErr } = await adminClient.rpc(
           "submit_public_registration",
@@ -880,22 +906,38 @@ async function runTests() {
             p_organization_id: null,
           }
         );
-        if (!rpcNoOrgErr && rpcNoOrg?.registration_code) {
+        if (!rpcNoOrgErr) {
           const { data: persistedNoOrg } = await adminClient
             .from("registrations")
-            .select("organizational_role, delegation_responsible")
-            .eq("registration_code", rpcNoOrg.registration_code)
+            .select("id, organizational_role, delegation_responsible, registration_code")
+            .eq("idempotency_key", noOrgRoleKey)
             .single();
           assert(
-            persistedNoOrg &&
+            Boolean(persistedNoOrg?.id) &&
               persistedNoOrg.organizational_role === null &&
               persistedNoOrg.delegation_responsible === null,
             "RPC Supabase aceita nova inscrição sem organizational_role e sem delegation_responsible (Migração 00016)"
           );
+          if (
+            rpcNoOrg?.registration_code === undefined &&
+            persistedNoOrg?.registration_code === null
+          ) {
+            assert(
+              true,
+              "RPC Supabase não gera nem expõe registration_code em novas inscrições (Migração 00017)"
+            );
+          } else {
+            console.log(
+              "  ⚠️  MIGRAÇÃO 00017 PENDENTE NO SUPABASE CLOUD: registration_code ainda gerado/retornado pela RPC SQL."
+            );
+            console.log(
+              "     → Aplique 'supabase/migrations/00017_remove_registration_code_generation.sql' no SQL Editor do Supabase."
+            );
+          }
           await adminClient
             .from("registrations")
             .delete()
-            .eq("registration_code", rpcNoOrg.registration_code);
+            .eq("idempotency_key", noOrgRoleKey);
         } else if (
           rpcNoOrgErr &&
           String(rpcNoOrgErr.message || "").includes("INVALID_ORGANIZATIONAL_ROLE")

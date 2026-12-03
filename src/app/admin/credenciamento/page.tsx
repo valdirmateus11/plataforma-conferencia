@@ -257,11 +257,13 @@ export default async function AdminCredenciamentoPage({ searchParams }: SearchPr
 
                 return (
                   <tr key={reg.id} className="hover:bg-slate-50/60 transition">
-                    {/* Código e Nome */}
+                    {/* Código (histórico) e Nome */}
                     <td className="py-3.5 px-4">
-                      <span className="inline-block px-2 py-0.5 font-mono font-bold text-xs bg-slate-900 text-white rounded-md mb-1 shadow-sm">
-                        {reg.registration_code}
-                      </span>
+                      {reg.registration_code && (
+                        <span className="inline-block px-2 py-0.5 font-mono font-bold text-xs bg-slate-900 text-white rounded-md mb-1 shadow-sm">
+                          {reg.registration_code}
+                        </span>
+                      )}
                       <div className="font-bold text-slate-900 text-xs">
                         {reg.full_name}
                       </div>

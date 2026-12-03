@@ -336,7 +336,7 @@ export default async function AdminInscricoesPage({ searchParams }: SearchProps)
                 {(registrations as unknown as Registration[]).map((reg) => (
                   <tr key={reg.id} className="hover:bg-slate-50/80 transition-colors">
                     <td className="py-3.5 px-4 font-mono font-bold text-blue-600">
-                      {reg.registration_code}
+                      {reg.registration_code || "—"}
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-2">

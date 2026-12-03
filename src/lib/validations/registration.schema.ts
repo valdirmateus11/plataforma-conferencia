@@ -42,7 +42,7 @@ export const publicRegistrationSchema = z
       .transform((val) => val.trim()),
 
     sex: z.enum(["Masculino", "Feminino"], {
-      errorMap: () => ({ message: "Selecione o sexo." }),
+      error: "Selecione o sexo.",
     }),
 
     maritalStatus: z
@@ -164,6 +164,8 @@ export const publicRegistrationSchema = z
       .optional(),
 
     formLoadedAt: z.number().optional(),
+
+    turnstileToken: z.string().optional().nullable(),
   })
   // Validação da Data de Nascimento, Cálculo Exacto da Idade e Faixa-etária
   .superRefine((data, ctx) => {
@@ -171,7 +173,7 @@ export const publicRegistrationSchema = z
 
     if (!evalResult.validDate) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message:
           evalResult.message || "Introduza uma data de nascimento válida.",
         path: ["birthDate"],
@@ -181,14 +183,14 @@ export const publicRegistrationSchema = z
 
     if (!evalResult.isWithinAllowedRange || !evalResult.ageGroup) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message:
           evalResult.message ||
           "A idade não se enquadra nas faixas etárias definidas (11 a 30 anos).",
         path: ["birthDate"],
       });
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message:
           "Idade fora das faixas etárias definidas (11 a 17: Adolescente; 18 a 30: Jovem Regular).",
         path: ["ageGroup"],
@@ -203,7 +205,7 @@ export const publicRegistrationSchema = z
       data.ageGroup.trim() !== evalResult.ageGroup
     ) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message:
           "A faixa-etária não corresponde à data de nascimento indicada.",
         path: ["ageGroup"],
@@ -218,7 +220,7 @@ export const publicRegistrationSchema = z
       !isValidCargoParaIntendencia(data.ecclesiasticalDistrict, data.localChurch)
     ) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message:
           "O Cargo Pastoral seleccionado não pertence à Intendência escolhida.",
         path: ["localChurch"],

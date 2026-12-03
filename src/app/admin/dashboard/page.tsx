@@ -1,6 +1,8 @@
 ﻿import Link from "next/link";
 import { CONFERENCE_CONFIG } from "@/lib/config";
 import { createClient } from "@/lib/supabase/server";
+import { requireAdminSession } from "@/lib/permissions/server";
+import { hasPermission } from "@/lib/permissions/rbac";
 import {
   Users,
   Clock,
@@ -16,6 +18,8 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
+  const currentAdmin = await requireAdminSession();
+  const canViewRegistrations = hasPermission(currentAdmin, "registrationsRead");
   const supabase = await createClient();
 
   // 1. Obter a conferência ativa
@@ -84,20 +88,26 @@ export default async function AdminDashboardPage() {
     .eq("conference_id", confId)
     .eq("status", "present");
 
-  // 6. Inscrições Suspeitas de Duplicação
-  const { count: duplicatesCount } = await supabase
-    .from("registrations")
-    .select("id", { count: "exact", head: true })
-    .eq("conference_id", confId)
-    .eq("is_suspected_duplicate", true);
+  // 6. Inscrições Suspeitas de Duplicação (apenas para perfis com acesso a inscrições)
+  const { count: duplicatesCount } = canViewRegistrations
+    ? await supabase
+        .from("registrations")
+        .select("id", { count: "exact", head: true })
+        .eq("conference_id", confId)
+        .eq("is_suspected_duplicate", true)
+    : { count: 0 };
 
-  // 7. Últimas 6 inscrições para a lista rápida
-  const { data: recentRegistrations } = await supabase
-    .from("registrations")
-    .select("id, registration_code, full_name, phone, participant_category, status, submitted_at, is_suspected_duplicate")
-    .eq("conference_id", confId)
-    .order("submitted_at", { ascending: false })
-    .limit(6);
+  // 7. Últimas 6 inscrições (PII apenas para perfis autorizados a ler inscrições)
+  const { data: recentRegistrations } = canViewRegistrations
+    ? await supabase
+        .from("registrations")
+        .select(
+          "id, registration_code, full_name, phone, participant_category, status, submitted_at, is_suspected_duplicate"
+        )
+        .eq("conference_id", confId)
+        .order("submitted_at", { ascending: false })
+        .limit(6)
+    : { data: [] };
 
   return (
     <div className="space-y-8">
@@ -112,19 +122,21 @@ export default async function AdminDashboardPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Link
-            href="/admin/inscricoes"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors shadow-sm"
-          >
-            Gerir Inscrições
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
+        {canViewRegistrations && (
+          <div className="flex items-center gap-2">
+            <Link
+              href="/admin/inscricoes"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors shadow-sm"
+            >
+              Gerir Inscrições
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* Alerta de Suspeita de Duplicações se houver */}
-      {(duplicatesCount || 0) > 0 && (
+      {canViewRegistrations && (duplicatesCount || 0) > 0 && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 flex items-center justify-between gap-3 shadow-sm">
           <div className="flex items-center gap-2.5">
             <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0" />
@@ -198,7 +210,6 @@ export default async function AdminDashboardPage() {
 
       {/* Bloco 2: Cards com Métricas das Inscrições e Credenciamento */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Inscrições */}
         <div className="bg-[#F1F5F9] rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2">
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-xs font-medium">Total de Registos</span>
@@ -210,7 +221,6 @@ export default async function AdminDashboardPage() {
           <p className="text-[11px] text-slate-400">Todas as submissões históricas</p>
         </div>
 
-        {/* Pendentes */}
         <div className="bg-[#F1F5F9] rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2">
           <div className="flex items-center justify-between text-amber-600">
             <span className="text-xs font-medium">Inscrições Pendentes</span>
@@ -222,7 +232,6 @@ export default async function AdminDashboardPage() {
           <p className="text-[11px] text-slate-400">Aguardam validação oficial</p>
         </div>
 
-        {/* Aprovadas */}
         <div className="bg-[#F1F5F9] rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2">
           <div className="flex items-center justify-between text-emerald-600">
             <span className="text-xs font-medium">Inscrições Aprovadas</span>
@@ -234,7 +243,6 @@ export default async function AdminDashboardPage() {
           <p className="text-[11px] text-slate-400">Elegíveis para credenciamento</p>
         </div>
 
-        {/* Rejeitadas/Canceladas */}
         <div className="bg-[#F1F5F9] rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2">
           <div className="flex items-center justify-between text-rose-600">
             <span className="text-xs font-medium">Rejeitadas / Canceladas</span>
@@ -277,91 +285,93 @@ export default async function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* Bloco 4: Inscrições Recentes */}
-      <div className="bg-[#F1F5F9] rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">
-              Últimas Inscrições Submetidas
-            </h3>
-            <p className="text-xs text-slate-500">
-              Acesso rápido para análise e validação.
-            </p>
+      {/* Bloco 4: Inscrições Recentes (apenas para perfis autorizados a consultar PII) */}
+      {canViewRegistrations && (
+        <div className="bg-[#F1F5F9] rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                Últimas Inscrições Submetidas
+              </h3>
+              <p className="text-xs text-slate-500">
+                Acesso rápido para análise e validação.
+              </p>
+            </div>
+
+            <Link
+              href="/admin/inscricoes"
+              className="text-xs font-medium text-blue-600 hover:text-blue-700 hover:underline flex items-center gap-1"
+            >
+              Ver todas ({totalRegistrations || 0})
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
 
-          <Link
-            href="/admin/inscricoes"
-            className="text-xs font-medium text-blue-600 hover:text-blue-700 hover:underline flex items-center gap-1"
-          >
-            Ver todas ({totalRegistrations || 0})
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-
-        {recentRegistrations && recentRegistrations.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-100 text-slate-400 font-semibold uppercase tracking-wider text-[10px]">
-                  <th className="py-2.5">Código</th>
-                  <th className="py-2.5">Nome</th>
-                  <th className="py-2.5">Categoria</th>
-                  <th className="py-2.5">Telefone</th>
-                  <th className="py-2.5">Estado</th>
-                  <th className="py-2.5 text-right">Ação</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
-                {recentRegistrations.map((reg) => (
-                  <tr key={reg.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-3 font-mono font-semibold text-blue-600">
-                      {reg.registration_code}
-                    </td>
-                    <td className="py-3 font-medium text-slate-900">
-                      <div className="flex items-center gap-1.5">
-                        <span>{reg.full_name}</span>
-                        {reg.is_suspected_duplicate && (
-                          <span
-                            className="w-2 h-2 rounded-full bg-amber-500"
-                            title="Suspeita de Duplicação"
-                          />
-                        )}
-                      </div>
-                    </td>
-                    <td className="py-3 text-slate-600">{reg.participant_category}</td>
-                    <td className="py-3 text-slate-500">{reg.phone}</td>
-                    <td className="py-3">
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                          reg.status === "approved"
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            : reg.status === "pending"
-                            ? "bg-amber-50 text-amber-700 border border-amber-200"
-                            : "bg-rose-50 text-rose-700 border border-rose-200"
-                        }`}
-                      >
-                        {reg.status}
-                      </span>
-                    </td>
-                    <td className="py-3 text-right">
-                      <Link
-                        href={`/admin/inscricoes/${reg.id}`}
-                        className="font-medium text-blue-600 hover:text-blue-800 hover:underline"
-                      >
-                        Avaliar
-                      </Link>
-                    </td>
+          {recentRegistrations && recentRegistrations.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-100 text-slate-400 font-semibold uppercase tracking-wider text-[10px]">
+                    <th className="py-2.5">Código</th>
+                    <th className="py-2.5">Nome</th>
+                    <th className="py-2.5">Categoria</th>
+                    <th className="py-2.5">Telefone</th>
+                    <th className="py-2.5">Estado</th>
+                    <th className="py-2.5 text-right">Ação</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="py-8 text-center text-xs text-slate-400">
-            Nenhuma inscrição submetida até ao momento.
-          </div>
-        )}
-      </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  {recentRegistrations.map((reg) => (
+                    <tr key={reg.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-3 font-mono font-semibold text-blue-600">
+                        {reg.registration_code}
+                      </td>
+                      <td className="py-3 font-medium text-slate-900">
+                        <div className="flex items-center gap-1.5">
+                          <span>{reg.full_name}</span>
+                          {reg.is_suspected_duplicate && (
+                            <span
+                              className="w-2 h-2 rounded-full bg-amber-500"
+                              title="Suspeita de Duplicação"
+                            />
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3 text-slate-600">{reg.participant_category}</td>
+                      <td className="py-3 text-slate-500">{reg.phone}</td>
+                      <td className="py-3">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                            reg.status === "approved"
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                              : reg.status === "pending"
+                              ? "bg-amber-50 text-amber-700 border border-amber-200"
+                              : "bg-rose-50 text-rose-700 border border-rose-200"
+                          }`}
+                        >
+                          {reg.status}
+                        </span>
+                      </td>
+                      <td className="py-3 text-right">
+                        <Link
+                          href={`/admin/inscricoes/${reg.id}`}
+                          className="font-medium text-blue-600 hover:text-blue-800 hover:underline"
+                        >
+                          Avaliar
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="py-8 text-center text-xs text-slate-400">
+              Nenhuma inscrição submetida até ao momento.
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

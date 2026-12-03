@@ -273,6 +273,20 @@ export type Database = {
         Update: Partial<EventSetting>;
         Relationships: [];
       };
+      registration_rate_limits: {
+        Row: {
+          id: string;
+          bucket_key: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          bucket_key: string;
+          created_at?: string;
+        };
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;

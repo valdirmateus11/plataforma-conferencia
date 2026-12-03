@@ -1,6 +1,7 @@
 ﻿import { createClient } from "@/lib/supabase/server";
 import { CONFERENCE_CONFIG } from "@/lib/config";
-import { getCurrentAdmin } from "@/features/administration/actions/auth-actions";
+import { requireAdminSession } from "@/lib/permissions/server";
+import { hasPermission } from "@/lib/permissions/rbac";
 import {
   FileSpreadsheet,
   ShieldCheck,
@@ -21,10 +22,9 @@ import type { Registration } from "@/types/database.types";
 export const dynamic = "force-dynamic";
 
 export default async function AdminRelatoriosPage() {
-  const currentAdmin = await getCurrentAdmin();
+  const currentAdmin = await requireAdminSession();
 
-  const allowedRoles = ["super_admin", "registration_admin", "consultant"];
-  const hasAccess = currentAdmin?.roles.some((r) => allowedRoles.includes(r));
+  const hasAccess = hasPermission(currentAdmin, "reportsExport");
 
   if (!currentAdmin || !hasAccess) {
     return (

@@ -6,15 +6,10 @@ import { generateCsvContent } from "@/lib/export/sanitize";
 import { formatGender, formatOrganizationalRole, formatBirthDate } from "@/lib/utils";
 import { CONFERENCE_CONFIG } from "@/lib/config";
 import { checkExportRateLimit } from "@/lib/security/rate-limit";
+import { hasPermission } from "@/lib/permissions/rbac";
 import type { Registration, RegistrationStatus } from "@/types/database.types";
 
 export const dynamic = "force-dynamic";
-
-const ALLOWED_EXPORT_ROLES = new Set([
-  "super_admin",
-  "registration_admin",
-  "consultant",
-]);
 
 export async function GET(request: NextRequest) {
   const currentAdmin = await getCurrentAdmin();
@@ -22,11 +17,9 @@ export async function GET(request: NextRequest) {
     return new NextResponse("Não autorizado.", { status: 401 });
   }
 
-  const hasPermission =
-    currentAdmin.isSuperAdmin ||
-    currentAdmin.roles.some((role) => ALLOWED_EXPORT_ROLES.has(role));
+  const hasPermissionExport = hasPermission(currentAdmin, "reportsExport");
 
-  if (!hasPermission) {
+  if (!hasPermissionExport) {
     return new NextResponse(
       "Acesso negado: apenas Coordenação, Consultores e Superadministrador podem exportar inscrições.",
       { status: 403 }

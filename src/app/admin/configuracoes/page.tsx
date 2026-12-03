@@ -1,15 +1,16 @@
 import { createClient } from "@/lib/supabase/server";
 import { CONFERENCE_CONFIG } from "@/lib/config";
-import { getCurrentAdmin } from "@/features/administration/actions/auth-actions";
+import { requireAdminSession } from "@/lib/permissions/server";
+import { hasPermission } from "@/lib/permissions/rbac";
 import { Settings, ShieldAlert, Info, ShieldCheck } from "lucide-react";
 import { ConferenceSettingsForm } from "@/components/forms/conference-settings-form";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminConfiguracoesPage() {
-  const currentAdmin = await getCurrentAdmin();
+  const currentAdmin = await requireAdminSession();
 
-  const isAllowed = currentAdmin && (currentAdmin.isSuperAdmin || currentAdmin.roles.includes("registration_admin"));
+  const isAllowed = hasPermission(currentAdmin, "settingsManage");
 
   if (!isAllowed) {
     return (

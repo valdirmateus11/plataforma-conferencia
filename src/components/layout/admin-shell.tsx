@@ -24,6 +24,7 @@ import type { AdminUserSession } from "@/features/administration/actions/auth-ac
 import { signOutAdmin } from "@/features/administration/actions/auth-actions";
 import { ConferenceLogo } from "@/components/ui/conference-logo";
 import { CONFERENCE_CONFIG } from "@/lib/config";
+import { hasPermission } from "@/lib/permissions/rbac";
 
 interface AdminShellProps {
   admin: AdminUserSession;
@@ -60,68 +61,55 @@ export function AdminShell({ admin, children }: AdminShellProps) {
       label: "Inscrições",
       href: "/admin/inscricoes",
       icon: Users,
-      visible:
-        admin.isSuperAdmin ||
-        admin.roles.includes("validator") ||
-        admin.roles.includes("registration_admin") ||
-        admin.roles.includes("consultant"),
+      visible: hasPermission(admin, "registrationsRead"),
     },
     {
       label: "Organizações / Igrejas",
       href: "/admin/organizacoes",
       icon: Church,
-      visible:
-        admin.isSuperAdmin ||
-        admin.roles.includes("registration_admin") ||
-        admin.roles.includes("consultant"),
+      visible: hasPermission(admin, "organizationsRead"),
     },
     {
       label: "Credenciamento",
       href: "/admin/credenciamento",
       icon: UserCheck,
-      visible:
-        admin.isSuperAdmin ||
-        admin.roles.includes("accreditation_operator") ||
-        admin.roles.includes("consultant"),
+      visible: hasPermission(admin, "accreditationRead"),
     },
     {
       label: "Sessões & Presenças",
       href: "/admin/presencas",
       icon: ClipboardList,
-      visible:
-        admin.isSuperAdmin ||
-        admin.roles.includes("attendance_operator") ||
-        admin.roles.includes("consultant"),
+      visible: hasPermission(admin, "attendanceRead"),
     },
     {
       label: "Gestão de Sessões",
       href: "/admin/sessoes",
       icon: Calendar,
-      visible: admin.isSuperAdmin,
+      visible: hasPermission(admin, "sessionsManage"),
     },
     {
       label: "Relatórios & Exportação",
       href: "/admin/relatorios",
       icon: FileSpreadsheet,
-      visible: true,
+      visible: hasPermission(admin, "reportsExport"),
     },
     {
       label: "Gestão de Utilizadores",
       href: "/admin/utilizadores",
       icon: UserCog,
-      visible: admin.isSuperAdmin,
+      visible: hasPermission(admin, "usersManage"),
     },
     {
       label: "Configurações",
       href: "/admin/configuracoes",
       icon: Settings,
-      visible: admin.isSuperAdmin,
+      visible: hasPermission(admin, "settingsManage"),
     },
     {
       label: "Trilha de Auditoria",
       href: "/admin/auditoria",
       icon: History,
-      visible: admin.isSuperAdmin,
+      visible: hasPermission(admin, "auditRead"),
     },
   ];
 

@@ -1,11 +1,25 @@
 import { createClient } from "@/lib/supabase/server";
-import { Church, Plus, Building2 } from "lucide-react";
-import { createOrganization } from "@/features/organizations/actions/organization-actions";
-import { LUANDA_MUNICIPALITIES, INTENDENCIAS } from "@/lib/constants/conference-data";
+import { Church, Building2 } from "lucide-react";
+import { CreateOrganizationForm } from "@/components/forms/create-organization-form";
+import { AdminAccessDenied } from "@/components/ui/admin-access-denied";
+import { requireAdminSession } from "@/lib/permissions/server";
+import { hasPermission } from "@/lib/permissions/rbac";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminOrganizacoesPage() {
+  const currentAdmin = await requireAdminSession();
+
+  if (!hasPermission(currentAdmin, "organizationsRead")) {
+    return (
+      <AdminAccessDenied
+        title="Acesso Restrito às Organizações"
+        description="A gestão e consulta do cadastro de igrejas/organizações é reservada à Coordenação Geral, Auditores e Superadministradores."
+      />
+    );
+  }
+
+  const canCreateOrganization = hasPermission(currentAdmin, "organizationsWrite");
   const supabase = await createClient();
 
   const { data: organizations } = await supabase
@@ -25,78 +39,8 @@ export default async function AdminOrganizacoesPage() {
         </p>
       </div>
 
-      {/* Formulário de Registo de Nova Organização */}
-      <div className="bg-[#F1F5F9] rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-        <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-          <Plus className="w-4 h-4 text-blue-600" />
-          Registar Nova Igreja / Congregação
-        </h2>
-
-        <form
-          action={async (formData: FormData) => {
-            "use server";
-            await createOrganization(formData);
-          }}
-          className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs"
-        >
-          <div>
-            <label className="block font-medium text-slate-700 mb-1">
-              Nome da Igreja Local <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              name="name"
-              required
-              placeholder="Ex.: Congregação Central"
-              className="w-full rounded-xl border border-slate-300 p-2.5 text-xs focus:border-blue-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block font-medium text-slate-700 mb-1">
-              Município <span className="text-rose-500">*</span>
-            </label>
-            <select
-              name="municipality"
-              required
-              className="w-full rounded-xl border border-slate-300 p-2.5 text-xs focus:border-blue-500 focus:outline-none bg-[#F1F5F9]"
-            >
-              {LUANDA_MUNICIPALITIES.map((mun) => (
-                <option key={mun} value={mun}>
-                  {mun}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block font-medium text-slate-700 mb-1">
-              Intendência <span className="text-rose-500">*</span>
-            </label>
-            <select
-              name="district"
-              required
-              className="w-full rounded-xl border border-slate-300 p-2.5 text-xs focus:border-blue-500 focus:outline-none bg-[#F1F5F9]"
-            >
-              {INTENDENCIAS.map((dist) => (
-                <option key={dist} value={dist}>
-                  {dist}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="sm:col-span-3 flex justify-end">
-            <button
-              type="submit"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 transition-colors shadow-sm"
-            >
-              <Plus className="w-4 h-4" />
-              Guardar Igreja
-            </button>
-          </div>
-        </form>
-      </div>
+      {/* Formulário de Registo de Nova Organização (apenas Coordenação / Superadmin) */}
+      {canCreateOrganization && <CreateOrganizationForm />}
 
       {/* Lista de Organizações Cadastradas */}
       <div className="bg-[#F1F5F9] rounded-2xl border border-slate-200 shadow-sm overflow-hidden">

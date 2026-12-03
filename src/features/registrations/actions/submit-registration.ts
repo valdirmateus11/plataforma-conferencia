@@ -1,7 +1,12 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { headers } from "next/headers";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { CONFERENCE_CONFIG } from "@/lib/config";
+import {
+  checkPublicRegistrationRateLimit,
+  verifyTurnstileTokenIfConfigured,
+} from "@/lib/security/rate-limit";
 import {
   publicRegistrationSchema,
   type PublicRegistrationInput,
@@ -21,6 +26,22 @@ export type SubmitRegistrationResult =
       fieldErrors?: Record<string, string[]>;
     };
 
+async function getClientIp(): Promise<string> {
+  try {
+    const hdrs = await headers();
+    const forwardedFor = hdrs.get("x-forwarded-for");
+    if (forwardedFor) {
+      const firstIp = forwardedFor.split(",")[0]?.trim();
+      if (firstIp) return firstIp;
+    }
+    const realIp = hdrs.get("x-real-ip")?.trim();
+    if (realIp) return realIp;
+  } catch {
+    // Fallback seguro fora de contexto HTTP
+  }
+  return "unknown";
+}
+
 export async function submitRegistration(
   rawInput: PublicRegistrationInput
 ): Promise<SubmitRegistrationResult> {
@@ -34,12 +55,18 @@ export async function submitRegistration(
     };
   }
 
-  // 2. Defesa contra submissão instantânea por automação (< 1.8 segundos)
-  if (rawInput.formLoadedAt && Date.now() - rawInput.formLoadedAt < 1800) {
+  // 2. Defesa contra submissão automatizada sem tempo humano mínimo (>= 1.8s) ou timestamp forjado
+  const nowMs = Date.now();
+  if (
+    typeof rawInput.formLoadedAt !== "number" ||
+    !Number.isFinite(rawInput.formLoadedAt) ||
+    rawInput.formLoadedAt > nowMs + 30_000 ||
+    nowMs - rawInput.formLoadedAt < 1800
+  ) {
     return {
       success: false,
       error:
-        "O formulário foi submetido com demasiada rapidez. Por favor, reveja os dados e tente novamente.",
+        "O formulário foi submetido com demasiada rapidez ou sem sessão válida. Por favor, aguarde um instante e tente novamente.",
     };
   }
 
@@ -57,14 +84,44 @@ export async function submitRegistration(
   }
 
   const data = validation.data;
+  const clientIp = await getClientIp();
+
+  // 4. Verificação Cloudflare Turnstile (quando configurada em ambiente)
+  const turnstileCheck = await verifyTurnstileTokenIfConfigured(
+    rawInput.turnstileToken,
+    clientIp
+  );
+  if (!turnstileCheck.ok) {
+    return {
+      success: false,
+      error: turnstileCheck.error || "Falha na verificação de segurança.",
+    };
+  }
 
   try {
-    const supabase = await createClient();
+    // Usa cliente administrativo privilegiado apenas após todas as verificações server-side;
+    // a RPC submit_public_registration está restrita a service_role (bloqueada para anon/PostgREST).
+    const adminClient = createAdminClient();
 
-    // 4. Obtenção da conferência ativa oficial
-    const { data: conference, error: confError } = await supabase
+    // 5. Rate limiting persistente + memória (por IP, telefone e e-mail)
+    const rateLimit = await checkPublicRegistrationRateLimit(adminClient, {
+      clientIp,
+      normalizedPhone: data.phone.replace(/\D/g, ""),
+      normalizedEmail: data.email,
+    });
+    if (!rateLimit.allowed) {
+      return {
+        success: false,
+        error:
+          rateLimit.error ||
+          "Demasiadas tentativas num curto período. Aguarde antes de tentar novamente.",
+      };
+    }
+
+    // 6. Obtenção da conferência ativa oficial
+    const { data: conference, error: confError } = await adminClient
       .from("conferences")
-      .select("*")
+      .select("id, registration_open")
       .eq("slug", CONFERENCE_CONFIG.slug)
       .maybeSingle();
 
@@ -84,8 +141,8 @@ export async function submitRegistration(
       };
     }
 
-    // 5. Chamada à Stored Procedure atómica actualizada (migração 00010)
-    const { data: rpcResult, error: rpcError } = await supabase.rpc(
+    // 7. Chamada à Stored Procedure atómica (acesso exclusivo service_role)
+    const { data: rpcResult, error: rpcError } = await adminClient.rpc(
       "submit_public_registration",
       {
         p_conference_id: conference.id,
@@ -117,8 +174,7 @@ export async function submitRegistration(
       ) {
         return {
           success: false,
-          error:
-            `A capacidade limite de ${CONFERENCE_CONFIG.capacity} participantes para esta Conferência foi atingida. As novas inscrições estão bloqueadas.`,
+          error: `A capacidade limite de ${CONFERENCE_CONFIG.capacity} participantes para esta Conferência foi atingida. As novas inscrições estão bloqueadas.`,
         };
       }
 
@@ -162,9 +218,11 @@ export async function submitRegistration(
         };
       }
 
+      console.error("[submitRegistration] RPC error:", rpcError.code);
       return {
         success: false,
-        error: `Erro ao processar a inscrição no servidor: ${rpcError.message}`,
+        error:
+          "Não foi possível concluir a sua inscrição neste momento. Por favor, tente novamente.",
       };
     }
 
@@ -182,13 +240,11 @@ export async function submitRegistration(
       submittedAt: typedResult.submitted_at || new Date().toISOString(),
       message: typedResult.message,
     };
-  } catch (err) {
+  } catch {
     return {
       success: false,
       error:
-        err instanceof Error
-          ? err.message
-          : "Ocorreu um erro inesperado de comunicação. Por favor, tente novamente.",
+        "Ocorreu um erro inesperado de comunicação. Por favor, tente novamente.",
     };
   }
 }

@@ -46,6 +46,8 @@ function loadTsModule(relPath) {
 const constants = loadTsModule("src/lib/constants/conference-data.ts");
 const schemaMod = loadTsModule("src/lib/validations/registration.schema.ts");
 const utilsMod = loadTsModule("src/lib/utils/index.ts");
+const rbacMod = loadTsModule("src/lib/permissions/rbac.ts");
+const rateLimitMod = loadTsModule("src/lib/security/rate-limit.ts");
 
 const {
   MARITAL_STATUSES,
@@ -69,6 +71,8 @@ const {
   formatOrganizationalRole,
   formatBirthDate,
 } = utilsMod;
+const { hasPermission } = rbacMod;
+const { hashRateLimitIdentifier } = rateLimitMod;
 
 let passed = 0;
 let failed = 0;
@@ -478,7 +482,59 @@ async function runTests() {
       if (conf) {
         const testBirthDate = birthDateForExactAge(16);
         const idempKey = `test-00010-${Date.now()}`;
-        const { data: rpcRes, error: rpcErr } = await anonClient.rpc(
+
+        // Verifica se a migração 00011 (bloqueio directo de anon à RPC + registration_rate_limits) já foi aplicada
+        const { error: rateTableErr } = await adminClient
+          .from("registration_rate_limits")
+          .select("id")
+          .limit(1);
+
+        if (rateTableErr) {
+          console.log(
+            `  ⚠️  MIGRAÇÃO 00011 PENDENTE NO SUPABASE CLOUD: ${rateTableErr.message}`
+          );
+          console.log(
+            "     → Aplique 'supabase/migrations/00011_security_hardening.sql' no SQL Editor do Supabase para activar rate limit persistente, RBAC RLS e bloqueio anon da RPC."
+          );
+        } else {
+          assert(true, "Tabela registration_rate_limits presente (Migração 00011)");
+          const { error: anonRpcErr } = await anonClient.rpc(
+            "submit_public_registration",
+            {
+              p_conference_id: conf.id,
+              p_idempotency_key: `anon-blocked-${Date.now()}`,
+              p_full_name: "Teste Bloqueio Anon",
+              p_sex: "Feminino",
+              p_phone: "+244923888777",
+              p_email: "anon.blocked@cdjluanda.ao",
+              p_marital_status: "Solteiro",
+              p_birth_date: testBirthDate,
+              p_age_group: "Adolescente",
+              p_education_level: "11ª Classe",
+              p_local_church: "Monte Sinai",
+              p_ecclesiastical_district: "LC",
+              p_municipality: "Belas",
+              p_member_category: "À Prova",
+              p_organizational_role: "Delegado(a)",
+              p_custom_role: null,
+              p_participant_category: "Convidado",
+              p_delegation_responsible: null,
+              p_organization_id: null,
+            }
+          );
+          assert(
+            Boolean(anonRpcErr),
+            "Chamada directa anon à RPC submit_public_registration bloqueada (SEC-01)"
+          );
+
+          const { error: anonFnErr } = await anonClient.rpc("is_active_admin");
+          assert(
+            Boolean(anonFnErr),
+            "Execução anon de is_active_admin bloqueada (SEC-03)"
+          );
+        }
+
+        const { data: rpcRes, error: rpcErr } = await adminClient.rpc(
           "submit_public_registration",
           {
             p_conference_id: conf.id,
@@ -537,6 +593,34 @@ async function runTests() {
       }
     }
   }
+
+  // 10. Verificações de Segurança RBAC & Rate Limit Hashing (SEC-01, SEC-02)
+  console.log("\n[10] Verificações de Segurança RBAC & Rate Limit:");
+  const attendanceOp = { isActive: true, isSuperAdmin: false, roles: ["attendance_operator"] };
+  const accreditationOp = { isActive: true, isSuperAdmin: false, roles: ["accreditation_operator"] };
+  const inactiveSuper = { isActive: false, isSuperAdmin: true, roles: ["super_admin"] };
+
+  assert(
+    !hasPermission(attendanceOp, "registrationsRead") &&
+      !hasPermission(attendanceOp, "reportsExport") &&
+      hasPermission(attendanceOp, "attendanceRecord"),
+    "attendance_operator não lê inscrições/relatórios e regista presenças"
+  );
+  assert(
+    !hasPermission(accreditationOp, "registrationsRead") &&
+      !hasPermission(accreditationOp, "attendanceRead") &&
+      hasPermission(accreditationOp, "accreditationConfirm"),
+    "accreditation_operator isolado ao credenciamento"
+  );
+  assert(
+    !hasPermission(inactiveSuper, "usersManage"),
+    "Conta desactivada perde todas as permissões mesmo com role super_admin"
+  );
+  const hashedIp = hashRateLimitIdentifier("ip", "192.0.2.10");
+  assert(
+    hashedIp.startsWith("ip:") && !hashedIp.includes("192.0.2.10") && hashedIp.length > 40,
+    "Identificador de rate limit é anonimizado com hash SHA-256"
+  );
 
   console.log("\n================================================================");
   console.log(`RESULTADO: ${passed} asserções aprovadas | ${failed} falhas`);

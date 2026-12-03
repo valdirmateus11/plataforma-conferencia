@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getCurrentAdmin } from "@/features/administration/actions/auth-actions";
+import { requireAdminSession } from "@/lib/permissions/server";
+import { hasPermission } from "@/lib/permissions/rbac";
 import { Shield, ShieldAlert, Users, CheckCircle, Ban } from "lucide-react";
 import { CreateAdminForm } from "@/components/forms/create-admin-form";
 import { ToggleAdminButton } from "@/components/forms/toggle-admin-button";
@@ -17,9 +18,9 @@ const ROLE_BADGES: Record<AdminRoleName, { label: string; class: string }> = {
 };
 
 export default async function AdminUtilizadoresPage() {
-  const currentAdmin = await getCurrentAdmin();
+  const currentAdmin = await requireAdminSession();
 
-  if (!currentAdmin || !currentAdmin.isSuperAdmin) {
+  if (!hasPermission(currentAdmin, "usersManage")) {
     return (
       <div className="p-8 text-center bg-[#F1F5F9] rounded-2xl shadow-sm border border-slate-200 max-w-xl mx-auto my-12 space-y-4">
         <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center mx-auto">

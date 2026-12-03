@@ -1,10 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { CONFERENCE_CONFIG } from "@/lib/config";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { getCurrentAdmin } from "@/features/administration/actions/auth-actions";
+import { requireAdminSession } from "@/lib/permissions/server";
+import { hasPermission } from "@/lib/permissions/rbac";
+import { AdminAccessDenied } from "@/components/ui/admin-access-denied";
 import {
   UserCheck,
-  ShieldAlert,
   Users,
   CheckCircle2,
   Clock,
@@ -28,23 +28,14 @@ interface SearchProps {
 }
 
 export default async function AdminCredenciamentoPage({ searchParams }: SearchProps) {
-  const currentAdmin = await getCurrentAdmin();
+  const currentAdmin = await requireAdminSession();
 
-  const allowedRoles = ["super_admin", "registration_admin", "accreditation_operator"];
-  const hasAccess = currentAdmin?.roles.some((r) => allowedRoles.includes(r));
-
-  if (!currentAdmin || !hasAccess) {
+  if (!hasPermission(currentAdmin, "accreditationRead")) {
     return (
-      <div className="p-8 text-center bg-[#F1F5F9] rounded-2xl shadow-sm border border-slate-200 max-w-xl mx-auto my-12 space-y-4">
-        <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center mx-auto">
-          <ShieldAlert className="w-6 h-6" />
-        </div>
-        <h2 className="text-base font-bold text-slate-900">Acesso Restrito ao Secretariado</h2>
-        <p className="text-xs text-slate-500 leading-relaxed">
-          O módulo de credenciamento presencial é reservado aos operadores de credenciamento, coordenação
-          e superadministradores da conferência.
-        </p>
-      </div>
+      <AdminAccessDenied
+        title="Acesso Restrito ao Secretariado"
+        description="O módulo de credenciamento presencial é reservado aos operadores de credenciamento, coordenação e superadministradores da conferência."
+      />
     );
   }
 
@@ -53,7 +44,6 @@ export default async function AdminCredenciamentoPage({ searchParams }: SearchPr
   const filterType = params.filter || "all";
 
   const supabase = await createClient();
-  const adminClient = createAdminClient();
 
   // 1. Obter a conferência ativa
   const { data: conference } = await supabase
@@ -91,7 +81,7 @@ export default async function AdminCredenciamentoPage({ searchParams }: SearchPr
   const percentCredentialed = approved > 0 ? Math.round((credentialed / approved) * 100) : 0;
 
   // 3. Consulta de inscrições com credenciamento (usa * para compatibilidade antes e após migração 00009)
-  let regQuery = adminClient
+  let regQuery = supabase
     .from("registrations")
     .select(`
       *,
@@ -168,7 +158,7 @@ export default async function AdminCredenciamentoPage({ searchParams }: SearchPr
 
   const operatorMap: Record<string, string> = {};
   if (operatorIds.length > 0) {
-    const { data: operators } = await adminClient
+    const { data: operators } = await supabase
       .from("admin_profiles")
       .select("id, display_name")
       .in("id", operatorIds);

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getCurrentAdmin } from "@/features/administration/actions/auth-actions";
+import { requireAdminSession } from "@/lib/permissions/server";
+import { hasPermission } from "@/lib/permissions/rbac";
 import {
   FileText,
   ShieldCheck,
@@ -13,7 +14,6 @@ import {
   Database,
 } from "lucide-react";
 import { AuditJsonViewer } from "@/components/ui/audit-json-viewer";
-import type { AdminRoleName } from "@/types/database.types";
 
 export const dynamic = "force-dynamic";
 
@@ -25,10 +25,9 @@ interface SearchProps {
 }
 
 export default async function AdminAuditoriaPage({ searchParams }: SearchProps) {
-  const currentAdmin = await getCurrentAdmin();
+  const currentAdmin = await requireAdminSession();
 
-  const allowedRoles: AdminRoleName[] = ["super_admin", "registration_admin", "consultant"];
-  const hasAccess = currentAdmin?.roles.some((r) => allowedRoles.includes(r));
+  const hasAccess = hasPermission(currentAdmin, "auditRead");
 
   if (!currentAdmin || !hasAccess) {
     return (

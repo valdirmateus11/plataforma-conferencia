@@ -18,6 +18,9 @@ import {
   MEMBER_CATEGORIES,
 } from "@/lib/constants/conference-data";
 import { formatGender, formatOrganizationalRole } from "@/lib/utils";
+import { requireAdminSession } from "@/lib/permissions/server";
+import { hasPermission } from "@/lib/permissions/rbac";
+import { AdminAccessDenied } from "@/components/ui/admin-access-denied";
 import type { Registration, RegistrationStatus } from "@/types/database.types";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +40,16 @@ interface SearchProps {
 }
 
 export default async function AdminInscricoesPage({ searchParams }: SearchProps) {
+  const currentAdmin = await requireAdminSession();
+  if (!hasPermission(currentAdmin, "registrationsRead")) {
+    return (
+      <AdminAccessDenied
+        title="Acesso Restrito à Gestão de Inscrições"
+        description="A consulta nominal e validação de inscrições é reservada a Validadores, Coordenação Geral, Auditores e Superadministradores."
+      />
+    );
+  }
+
   const params = await searchParams;
   const supabase = await createClient();
 
@@ -48,7 +61,8 @@ export default async function AdminInscricoesPage({ searchParams }: SearchProps)
   const ageGroupFilter = params.ageGroup || "all";
   const memberCategoryFilter = params.memberCategory || "all";
   const duplicateOnly = params.duplicate === "true";
-  const currentPage = Math.max(1, parseInt(params.page || "1", 10));
+  const parsedPage = Number.parseInt(params.page || "1", 10);
+  const currentPage = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
   const pageSize = 15;
   const offset = (currentPage - 1) * pageSize;
 

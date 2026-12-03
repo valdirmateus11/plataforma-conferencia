@@ -16,6 +16,9 @@ import {
 } from "lucide-react";
 import { RegistrationApprovalCard } from "@/components/forms/registration-approval-card";
 import { formatGender, formatBirthDate, formatOrganizationalRole } from "@/lib/utils";
+import { requireAdminSession } from "@/lib/permissions/server";
+import { hasPermission } from "@/lib/permissions/rbac";
+import { AdminAccessDenied } from "@/components/ui/admin-access-denied";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +29,17 @@ interface Props {
 }
 
 export default async function RegistrationDetailPage({ params }: Props) {
+  const currentAdmin = await requireAdminSession();
+  if (!hasPermission(currentAdmin, "registrationsRead")) {
+    return (
+      <AdminAccessDenied
+        title="Acesso Restrito ao Detalhe da Inscrição"
+        description="Não possui permissão para consultar dados pessoais individuais de participantes."
+      />
+    );
+  }
+
+  const canModifyStatus = hasPermission(currentAdmin, "registrationsWrite");
   const { id } = await params;
   const supabase = await createClient();
 
@@ -361,10 +375,12 @@ export default async function RegistrationDetailPage({ params }: Props) {
       )}
 
       {/* Bloco 6: Card Interativo de Validação (Aprovar, Rejeitar, Cancelar, Reativar) */}
-      <RegistrationApprovalCard
-        registrationId={registration.id}
-        currentStatus={registration.status}
-      />
+      {canModifyStatus && (
+        <RegistrationApprovalCard
+          registrationId={registration.id}
+          currentStatus={registration.status}
+        />
+      )}
     </div>
   );
 }

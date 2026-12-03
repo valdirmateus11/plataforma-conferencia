@@ -1,10 +1,10 @@
 ﻿import { createClient } from "@/lib/supabase/server";
 import { CONFERENCE_CONFIG } from "@/lib/config";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { getCurrentAdmin } from "@/features/administration/actions/auth-actions";
+import { requireAdminSession } from "@/lib/permissions/server";
+import { hasPermission } from "@/lib/permissions/rbac";
+import { AdminAccessDenied } from "@/components/ui/admin-access-denied";
 import {
   ClipboardList,
-  ShieldAlert,
   Users,
   PieChart,
   Building2,
@@ -28,23 +28,14 @@ interface SearchProps {
 }
 
 export default async function AdminPresencasPage({ searchParams }: SearchProps) {
-  const currentAdmin = await getCurrentAdmin();
+  const currentAdmin = await requireAdminSession();
 
-  const allowedRoles = ["super_admin", "registration_admin", "attendance_operator"];
-  const hasAccess = currentAdmin?.roles.some((r) => allowedRoles.includes(r));
-
-  if (!currentAdmin || !hasAccess) {
+  if (!hasPermission(currentAdmin, "attendanceRead")) {
     return (
-      <div className="p-8 text-center bg-[#F1F5F9] rounded-2xl shadow-sm border border-slate-200 max-w-xl mx-auto my-12 space-y-4">
-        <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center mx-auto">
-          <ShieldAlert className="w-6 h-6" />
-        </div>
-        <h2 className="text-base font-bold text-slate-900">Acesso Restrito ao Registo de Presenças</h2>
-        <p className="text-xs text-slate-500 leading-relaxed">
-          O módulo de controlo e check-in de presenças é reservado aos operadores de presenças e
-          superadministradores da conferência.
-        </p>
-      </div>
+      <AdminAccessDenied
+        title="Acesso Restrito ao Registo de Presenças"
+        description="O módulo de controlo e check-in de presenças é reservado aos operadores de presenças e superadministradores da conferência."
+      />
     );
   }
 
@@ -54,7 +45,6 @@ export default async function AdminPresencasPage({ searchParams }: SearchProps) 
   const filterType = params.filter || "all";
 
   const supabase = await createClient();
-  const adminClient = createAdminClient();
 
   // 1. Obter a conferência ativa
   const { data: conference } = await supabase
@@ -133,8 +123,8 @@ export default async function AdminPresencasPage({ searchParams }: SearchProps) 
   const isQuorumSimple = quorumPercent >= 50;
   const isQuorumQualified = quorumPercent >= 66.7;
 
-  // 6. Consultar participantes elegíveis (usa * para compatibilidade antes e após migração 00009)
-  let regQuery = adminClient
+  // 6. Consultar participantes elegíveis sob RLS
+  let regQuery = supabase
     .from("registrations")
     .select(`
       *,

@@ -81,14 +81,41 @@ export function RegistrationForm() {
 
   const [idempotencyKey, setIdempotencyKey] = useState("");
   const [formLoadedAt, setFormLoadedAt] = useState(0);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [errors, setErrors] = useState<FormErrors>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
 
   useEffect(() => {
     setIdempotencyKey(crypto.randomUUID());
     setFormLoadedAt(Date.now());
   }, []);
+
+  useEffect(() => {
+    if (!turnstileSiteKey) return;
+    const win = window as unknown as {
+      __onCdjTurnstileSuccess?: (token: string) => void;
+      __onCdjTurnstileExpired?: () => void;
+    };
+    win.__onCdjTurnstileSuccess = (token: string) => setTurnstileToken(token);
+    win.__onCdjTurnstileExpired = () => setTurnstileToken(null);
+
+    if (!document.querySelector('script[data-turnstile="cdj"]')) {
+      const script = document.createElement("script");
+      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+      script.async = true;
+      script.defer = true;
+      script.dataset.turnstile = "cdj";
+      document.head.appendChild(script);
+    }
+
+    return () => {
+      delete win.__onCdjTurnstileSuccess;
+      delete win.__onCdjTurnstileExpired;
+    };
+  }, [turnstileSiteKey]);
 
   const todayISO = useMemo(() => getTodayInLuandaISO(), []);
 
@@ -182,6 +209,7 @@ export function RegistrationForm() {
       delegationResponsible: formData.delegationResponsible || null,
       website_url: formData.website_url,
       formLoadedAt,
+      turnstileToken,
     };
 
     // Validação no cliente com Zod
@@ -867,6 +895,19 @@ export function RegistrationForm() {
           )}
         </div>
       </div>
+
+      {/* Verificação Anti-Robô (Cloudflare Turnstile quando configurado) */}
+      {turnstileSiteKey && (
+        <div className="flex justify-center pt-1">
+          <div
+            className="cf-turnstile"
+            data-sitekey={turnstileSiteKey}
+            data-callback="__onCdjTurnstileSuccess"
+            data-expired-callback="__onCdjTurnstileExpired"
+            data-theme="light"
+          />
+        </div>
+      )}
 
       {/* Botão de Submissão */}
       <div className="pt-2">

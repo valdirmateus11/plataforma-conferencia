@@ -1,6 +1,7 @@
 ﻿import { createClient } from "@/lib/supabase/server";
 import { CONFERENCE_CONFIG } from "@/lib/config";
-import { getCurrentAdmin } from "@/features/administration/actions/auth-actions";
+import { requireAdminSession } from "@/lib/permissions/server";
+import { hasPermission } from "@/lib/permissions/rbac";
 import {
   Calendar,
   ShieldAlert,
@@ -18,11 +19,11 @@ import type { SessionStatus } from "@/types/database.types";
 export const dynamic = "force-dynamic";
 
 export default async function AdminSessoesPage() {
-  const currentAdmin = await getCurrentAdmin();
+  const currentAdmin = await requireAdminSession();
 
-  const isAllowed =
-    currentAdmin &&
-    (currentAdmin.isSuperAdmin || currentAdmin.roles.includes("registration_admin"));
+  const isAllowed = hasPermission(currentAdmin, "sessionsManage");
+
+
 
   if (!isAllowed) {
     return (

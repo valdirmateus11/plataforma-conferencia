@@ -13,6 +13,7 @@ import {
   Clock,
   ShieldAlert,
   CheckCircle2,
+  UtensilsCrossed,
 } from "lucide-react";
 import { RegistrationApprovalCard } from "@/components/forms/registration-approval-card";
 import { formatGender, formatBirthDate, formatOrganizationalRole } from "@/lib/utils";
@@ -361,6 +362,25 @@ export default async function RegistrationDetailPage({ params }: Props) {
                 <p className="text-slate-500 text-[11px] mt-0.5">Sem presenças registadas.</p>
               )}
             </div>
+          </div>
+        </div>
+
+        {/* Bloco 5: Informações Complementares */}
+        <div className="sm:col-span-2 bg-[#F1F5F9] rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
+          <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+            <UtensilsCrossed className="w-4 h-4 text-blue-600" />
+            Informações Complementares
+          </h2>
+
+          <div className="text-xs">
+            <span className="text-slate-400">Restrições Alimentares:</span>
+            {registration.dietary_restrictions ? (
+              <p className="font-medium text-slate-900 mt-1 whitespace-pre-wrap leading-relaxed bg-white/70 border border-slate-200 rounded-xl p-3">
+                {registration.dietary_restrictions}
+              </p>
+            ) : (
+              <p className="text-slate-400 font-normal italic mt-0.5">Não informado</p>
+            )}
           </div>
         </div>
       </div>

@@ -100,6 +100,21 @@ export const publicRegistrationSchema = z
       .transform((val) => val.toLowerCase()),
 
     // -----------------------------------------------------------------------
+    // Informações Complementares
+    // -----------------------------------------------------------------------
+    dietaryRestrictions: z
+      .string()
+      .max(500, {
+        message: "As restrições alimentares não podem exceder 500 caracteres.",
+      })
+      .optional()
+      .nullable()
+      .transform((val) => {
+        const trimmed = val?.trim();
+        return trimmed ? trimmed : null;
+      }),
+
+    // -----------------------------------------------------------------------
     // Dados Eclesiásticos e Localização
     // -----------------------------------------------------------------------
     municipality: z

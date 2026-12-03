@@ -52,6 +52,8 @@ export type Registration = {
   phone: string;
   /** E-mail do inscrito. Nullable para compatibilidade com registos anteriores à migração 00009. */
   email: string | null;
+  /** Restrições alimentares informadas opcionalmente pelo participante. Nullable. */
+  dietary_restrictions: string | null;
   organization_id: string | null;
   /** Cargo Pastoral do inscrito (coluna reutilizada; historicamente: Igreja Local/Congregação). */
   local_church: string;
@@ -314,6 +316,7 @@ export type Database = {
           p_participant_category?: string | null;
           p_delegation_responsible?: string | null;
           p_organization_id?: string | null;
+          p_dietary_restrictions?: string | null;
         };
         Returns: Json;
       };

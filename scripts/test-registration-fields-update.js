@@ -440,8 +440,31 @@ async function runTests() {
   );
   const parsedWithoutOrgRole = publicRegistrationSchema.safeParse(baseValidPayload());
   assert(
-    parsedWithoutOrgRole.success && !("organizationalRole" in parsedWithoutOrgRole.data),
-    "Schema Zod aceita submissão sem campo organizationalRole (removido do fluxo)"
+    parsedWithoutOrgRole.success &&
+      !("organizationalRole" in parsedWithoutOrgRole.data) &&
+      parsedWithoutOrgRole.data.dietaryRestrictions === null,
+    "Schema Zod aceita submissão sem organizationalRole e com dietaryRestrictions omitido (null)"
+  );
+  const dietaryEmpty = publicRegistrationSchema.safeParse(
+    baseValidPayload({ dietaryRestrictions: "   \n  " })
+  );
+  assert(
+    dietaryEmpty.success && dietaryEmpty.data.dietaryRestrictions === null,
+    "Restrições Alimentares vazias/espaços normalizam para null e passam"
+  );
+  const sampleDietary = "Alergia a amendoim;\nIntolerância à lactose (não consumir derivados).";
+  const dietaryFilled = publicRegistrationSchema.safeParse(
+    baseValidPayload({ dietaryRestrictions: `  ${sampleDietary}  ` })
+  );
+  assert(
+    dietaryFilled.success && dietaryFilled.data.dietaryRestrictions === sampleDietary,
+    "Restrições Alimentares preservam acentos, pontuação e quebras de linha"
+  );
+  assert(
+    !publicRegistrationSchema.safeParse(
+      baseValidPayload({ dietaryRestrictions: "A".repeat(501) })
+    ).success,
+    "Rejeita Restrições Alimentares acima de 500 caracteres"
   );
 
   // 7. Verificações no componente de formulário UI
@@ -520,6 +543,41 @@ async function runTests() {
   assert(
     !actionSource.includes("registrationCode") && !actionSource.includes("-BOT-OK"),
     "Server Action submitRegistration não devolve código de inscrição ao cliente"
+  );
+  const idxPersonal = formSource.indexOf("SECÇÃO 1: Dados Pessoais");
+  const idxInfoComp = formSource.indexOf("SECÇÃO 2: Informações Complementares");
+  const idxEccles = formSource.indexOf("SECÇÃO 3: Dados Eclesiásticos e Localização");
+  assert(
+    idxPersonal !== -1 &&
+      idxInfoComp > idxPersonal &&
+      idxEccles > idxInfoComp &&
+      formSource.includes("<textarea") &&
+      formSource.includes('id="dietaryRestrictions"') &&
+      formSource.includes(
+        "Indique se possui alguma restrição alimentar (ex.: alergia a amendoim, intolerância à lactose, dieta vegetariana, etc.)."
+      ) &&
+      formSource.includes("Caso não possua restrições alimentares, deixe em branco."),
+    "Secção 'Informações Complementares' com textarea opcional posicionada logo após 'Dados Pessoais'"
+  );
+  const detailSource = fs.readFileSync(
+    path.join(ROOT_DIR, "src/app/admin/inscricoes/[id]/page.tsx"),
+    "utf8"
+  );
+  const exportInscSource = fs.readFileSync(
+    path.join(ROOT_DIR, "src/app/api/export/inscricoes/route.ts"),
+    "utf8"
+  );
+  const exportPresSource = fs.readFileSync(
+    path.join(ROOT_DIR, "src/app/api/export/presencas/route.ts"),
+    "utf8"
+  );
+  assert(
+    detailSource.includes("Informações Complementares") &&
+      detailSource.includes("dietary_restrictions") &&
+      detailSource.includes("Não informado") &&
+      exportInscSource.includes("Restrições Alimentares") &&
+      exportPresSource.includes("Restrições Alimentares"),
+    "Painel administrativo e exportações CSV integram Restrições Alimentares com fallback 'Não informado'"
   );
 
   // 8. Helpers de compatibilidade com registos históricos
@@ -952,6 +1010,100 @@ async function runTests() {
           assert(
             false,
             `Erro inesperado na RPC ao testar submissão sem organizational_role: ${rpcNoOrgErr?.message}`
+          );
+        }
+
+        // Verifica persistência de Restrições Alimentares (preenchido com acentos/quebra de linha e vazio -> Migração 00018)
+        const dietFilledKey = `test-diet-filled-${Date.now()}`;
+        const dietEmptyKey = `test-diet-empty-${Date.now()}`;
+        const expectedDietText = "Alergia a marisco e amendoim;\nDieta sem lactose (Luanda).";
+        const { error: rpcDietErr } = await adminClient.rpc(
+          "submit_public_registration",
+          {
+            p_conference_id: conf.id,
+            p_idempotency_key: dietFilledKey,
+            p_full_name: "Teste Restricoes Preenchido",
+            p_sex: "Feminino",
+            p_phone: "+244923888783",
+            p_email: "teste.diet@cdjluanda.ao",
+            p_marital_status: "Solteiro",
+            p_birth_date: testBirthDate,
+            p_age_group: "Adolescente",
+            p_education_level: "11ª Classe",
+            p_local_church: "Monte Sinai",
+            p_ecclesiastical_district: "LC",
+            p_municipality: "Belas",
+            p_member_category: "À Prova",
+            p_participant_category: "Delegado",
+            p_delegation_responsible: null,
+            p_organization_id: null,
+            p_dietary_restrictions: `  ${expectedDietText}  `,
+          }
+        );
+        if (!rpcDietErr) {
+          const { data: persistedDiet } = await adminClient
+            .from("registrations")
+            .select("dietary_restrictions")
+            .eq("idempotency_key", dietFilledKey)
+            .single();
+          assert(
+            persistedDiet?.dietary_restrictions === expectedDietText,
+            "RPC Supabase persiste dietary_restrictions preservando acentos, pontuação e quebras de linha (Migração 00018)"
+          );
+          await adminClient.from("registrations").delete().eq("idempotency_key", dietFilledKey);
+
+          const { error: rpcDietEmptyErr } = await adminClient.rpc(
+            "submit_public_registration",
+            {
+              p_conference_id: conf.id,
+              p_idempotency_key: dietEmptyKey,
+              p_full_name: "Teste Restricoes Vazio",
+              p_sex: "Masculino",
+              p_phone: "+244923888784",
+              p_email: "teste.dietempty@cdjluanda.ao",
+              p_marital_status: "Solteiro",
+              p_birth_date: testBirthDate,
+              p_age_group: "Adolescente",
+              p_education_level: "11ª Classe",
+              p_local_church: "Monte Sinai",
+              p_ecclesiastical_district: "LC",
+              p_municipality: "Belas",
+              p_member_category: "À Prova",
+              p_participant_category: "Delegado",
+              p_delegation_responsible: null,
+              p_organization_id: null,
+              p_dietary_restrictions: "   ",
+            }
+          );
+          if (!rpcDietEmptyErr) {
+            const { data: persistedEmptyDiet } = await adminClient
+              .from("registrations")
+              .select("dietary_restrictions")
+              .eq("idempotency_key", dietEmptyKey)
+              .single();
+            assert(
+              persistedEmptyDiet && persistedEmptyDiet.dietary_restrictions === null,
+              "RPC Supabase aceita dietary_restrictions vazio e grava NULL (Migração 00018)"
+            );
+            await adminClient.from("registrations").delete().eq("idempotency_key", dietEmptyKey);
+          } else {
+            assert(false, `Erro ao testar dietary_restrictions vazio: ${rpcDietEmptyErr.message}`);
+          }
+        } else if (
+          String(rpcDietErr.message || "").includes("p_dietary_restrictions") ||
+          String(rpcDietErr.message || "").includes("Could not find the function") ||
+          String(rpcDietErr.code || "") === "PGRST202"
+        ) {
+          console.log(
+            "  ⚠️  MIGRAÇÃO 00018 PENDENTE NO SUPABASE CLOUD: parâmetro p_dietary_restrictions ainda não existe na RPC SQL."
+          );
+          console.log(
+            "     → Aplique 'supabase/migrations/00018_add_dietary_restrictions.sql' no SQL Editor do Supabase."
+          );
+        } else {
+          assert(
+            false,
+            `Erro inesperado na RPC ao testar dietary_restrictions: ${rpcDietErr.message}`
           );
         }
 

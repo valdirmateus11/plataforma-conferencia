@@ -160,6 +160,7 @@ export async function submitRegistration(
         p_participant_category: data.participantCategory,
         p_delegation_responsible: data.delegationResponsible ?? null,
         p_organization_id: null,
+        p_dietary_restrictions: data.dietaryRestrictions ?? null,
       }
     );
 
@@ -205,6 +206,7 @@ export async function submitRegistration(
       if (
         rpcError.message.includes("INVALID_PASTORAL_CHARGE") ||
         rpcError.message.includes("INVALID_INTENDENCIA") ||
+        rpcError.message.includes("INVALID_DIETARY_RESTRICTIONS") ||
         rpcError.code === "P0014"
       ) {
         return {

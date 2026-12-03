@@ -18,6 +18,7 @@ import {
   GraduationCap,
   Lock,
   Info,
+  UtensilsCrossed,
 } from "lucide-react";
 import {
   publicRegistrationSchema,
@@ -67,6 +68,7 @@ export function RegistrationForm() {
     educationLevel: "" as EducationLevel | "",
     phone: "",
     email: "",
+    dietaryRestrictions: "",
     municipality: LUANDA_MUNICIPALITIES[0] as LuandaMunicipality,
     ecclesiasticalDistrict: "" as Intendencia | "",
     localChurch: "",
@@ -129,7 +131,9 @@ export function RegistrationForm() {
       : [];
 
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >
   ) => {
     const { name, value } = e.target;
 
@@ -193,6 +197,7 @@ export function RegistrationForm() {
       educationLevel: formData.educationLevel,
       phone: formData.phone,
       email: formData.email,
+      dietaryRestrictions: formData.dietaryRestrictions || null,
       municipality: formData.municipality,
       ecclesiasticalDistrict: formData.ecclesiasticalDistrict,
       localChurch: formData.localChurch,
@@ -567,7 +572,51 @@ export function RegistrationForm() {
       </div>
 
       {/* ================================================================
-          SECÇÃO 2: Dados Eclesiásticos e Localização
+          SECÇÃO 2: Informações Complementares
+      ================================================================ */}
+      <div className="bg-[#F1F5F9] rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+        <div className="border-b border-slate-200/80 pb-3">
+          <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
+            <UtensilsCrossed className="w-4 h-4 text-emerald-700" />
+            Informações Complementares
+          </h2>
+        </div>
+
+        <div data-error={!!errors.dietaryRestrictions}>
+          <label
+            htmlFor="dietaryRestrictions"
+            className="block text-xs font-medium text-slate-700 mb-1.5"
+          >
+            Restrições Alimentares{" "}
+            <span className="text-slate-400 font-normal">(Opcional)</span>
+          </label>
+          <textarea
+            id="dietaryRestrictions"
+            name="dietaryRestrictions"
+            rows={4}
+            maxLength={500}
+            value={formData.dietaryRestrictions}
+            onChange={handleChange}
+            disabled={isSubmitting}
+            placeholder="Indique se possui alguma restrição alimentar (ex.: alergia a amendoim, intolerância à lactose, dieta vegetariana, etc.)."
+            className={`${inputBase} ${
+              errors.dietaryRestrictions ? inputError : inputNormal
+            } min-h-[104px] resize-y`}
+          />
+          {errors.dietaryRestrictions ? (
+            <p className="mt-1 text-xs text-rose-600">
+              {errors.dietaryRestrictions}
+            </p>
+          ) : (
+            <p className="mt-1 text-xs text-slate-400">
+              Caso não possua restrições alimentares, deixe em branco.
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* ================================================================
+          SECÇÃO 3: Dados Eclesiásticos e Localização
       ================================================================ */}
       <div className="bg-[#F1F5F9] rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
         <div className="border-b border-slate-200/80 pb-3">

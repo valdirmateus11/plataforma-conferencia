@@ -108,6 +108,7 @@ export async function GET(request: NextRequest) {
     "Município de Residência",
     "Categoria de Membro",
     "Categoria de Participação",
+    "Restrições Alimentares",
     "Estado de Presença",
     "Data/Hora de Registo",
   ];
@@ -132,6 +133,7 @@ export async function GET(request: NextRequest) {
       reg?.municipality || "—",
       reg?.member_category || "—",
       reg?.participant_category || "—",
+      reg?.dietary_restrictions || "Não informado",
       "Presente",
       new Date(att.recorded_at).toLocaleString("pt-PT"),
     ];

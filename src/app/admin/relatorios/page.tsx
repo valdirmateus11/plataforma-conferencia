@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { ExportFilterCard } from "@/components/reports/export-filter-card";
 import { isMaleSex, isFemaleSex } from "@/lib/utils";
+import { formatIntendencia } from "@/lib/constants/conference-data";
 import type { Registration } from "@/types/database.types";
 
 export const dynamic = "force-dynamic";
@@ -248,7 +249,9 @@ export default async function AdminRelatoriosPage() {
               return (
                 <div key={district} className="space-y-1">
                   <div className="flex justify-between text-xs font-medium text-slate-700">
-                    <span className="truncate max-w-[180px]">{district}</span>
+                    <span className="truncate max-w-[200px]" title={formatIntendencia(district)}>
+                      {formatIntendencia(district)}
+                    </span>
                     <span className="font-bold text-slate-900 font-mono">
                       {count} ({pct}%)
                     </span>

@@ -4,6 +4,7 @@ import { CreateOrganizationForm } from "@/components/forms/create-organization-f
 import { AdminAccessDenied } from "@/components/ui/admin-access-denied";
 import { requireAdminSession } from "@/lib/permissions/server";
 import { hasPermission } from "@/lib/permissions/rbac";
+import { formatIntendencia } from "@/lib/constants/conference-data";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +70,9 @@ export default async function AdminOrganizacoesPage() {
                       {org.name}
                     </td>
                     <td className="py-3 px-4 text-slate-600">{org.municipality}</td>
-                    <td className="py-3 px-4 text-slate-600">{org.ecclesiastical_district}</td>
+                    <td className="py-3 px-4 text-slate-600">
+                      {formatIntendencia(org.ecclesiastical_district)}
+                    </td>
                     <td className="py-3 px-4">
                       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                         {org.is_active ? "Ativa" : "Inativa"}

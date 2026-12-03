@@ -15,6 +15,7 @@ import { SessionSelector } from "@/components/attendance/session-selector";
 import { AttendanceSearchBar } from "@/components/attendance/attendance-search-bar";
 import { AttendanceCheckinButton } from "@/components/attendance/attendance-checkin-button";
 import { formatGender, formatOrganizationalRole } from "@/lib/utils";
+import { formatIntendencia } from "@/lib/constants/conference-data";
 import type { Registration, SessionStatus } from "@/types/database.types";
 
 export const dynamic = "force-dynamic";
@@ -353,7 +354,7 @@ export default async function AdminPresencasPage({ searchParams }: SearchProps) 
                         {p.local_church}
                       </div>
                       <div className="text-[11px] text-slate-500 mt-0.5">
-                        {p.ecclesiastical_district} • {p.municipality}
+                        {formatIntendencia(p.ecclesiastical_district)} • {p.municipality}
                         {p.member_category ? ` • ${p.member_category}` : ""}
                       </div>
                     </td>

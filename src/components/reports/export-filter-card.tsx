@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Download, FileSpreadsheet } from "lucide-react";
 import {
   LUANDA_MUNICIPALITIES,
-  INTENDENCIAS,
+  INTENDENCIA_OPTIONS,
   PARTICIPANT_CATEGORIES,
   AGE_GROUPS,
   MEMBER_CATEGORIES,
@@ -91,9 +91,9 @@ export function ExportFilterCard({ sessions }: ExportFilterCardProps) {
               className="w-full rounded-xl border border-slate-300 p-2 text-xs bg-[#F1F5F9] focus:border-blue-500 focus:outline-none"
             >
               <option value="all">Todas as Intendências</option>
-              {INTENDENCIAS.map((d) => (
-                <option key={d} value={d}>
-                  {d}
+              {INTENDENCIA_OPTIONS.map((d) => (
+                <option key={d.value} value={d.value}>
+                  {d.label}
                 </option>
               ))}
             </select>

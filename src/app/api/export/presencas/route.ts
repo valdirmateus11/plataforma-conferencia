@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentAdmin } from "@/features/administration/actions/auth-actions";
 import { generateCsvContent } from "@/lib/export/sanitize";
 import { formatGender, formatOrganizationalRole, formatBirthDate } from "@/lib/utils";
+import { formatIntendencia } from "@/lib/constants/conference-data";
 import { CONFERENCE_CONFIG } from "@/lib/config";
 import { checkExportRateLimit } from "@/lib/security/rate-limit";
 import { hasPermission } from "@/lib/permissions/rbac";
@@ -127,7 +128,7 @@ export async function GET(request: NextRequest) {
       reg?.age_group || "—",
       reg?.education_level || "—",
       reg?.email || "—",
-      reg?.ecclesiastical_district || "—",
+      formatIntendencia(reg?.ecclesiastical_district),
       reg?.local_church || "—",
       reg?.municipality || "—",
       reg?.member_category || "—",

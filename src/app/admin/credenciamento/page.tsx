@@ -16,6 +16,7 @@ import {
 import { AccreditationSearchInput } from "@/components/accreditation/accreditation-search-input";
 import { AccreditationActionButton } from "@/components/accreditation/accreditation-action-button";
 import { formatGender, formatOrganizationalRole } from "@/lib/utils";
+import { formatIntendencia } from "@/lib/constants/conference-data";
 import type { Registration, RegistrationStatus } from "@/types/database.types";
 
 export const dynamic = "force-dynamic";
@@ -290,7 +291,7 @@ export default async function AdminCredenciamentoPage({ searchParams }: SearchPr
                         {reg.local_church}
                       </div>
                       <div className="text-[11px] text-slate-500 mt-0.5">
-                        {reg.ecclesiastical_district} • {reg.municipality}
+                        {formatIntendencia(reg.ecclesiastical_district)} • {reg.municipality}
                         {reg.member_category ? ` • ${reg.member_category}` : ""}
                       </div>
                     </td>

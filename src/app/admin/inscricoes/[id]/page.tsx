@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { RegistrationApprovalCard } from "@/components/forms/registration-approval-card";
 import { formatGender, formatBirthDate, formatOrganizationalRole } from "@/lib/utils";
+import { formatIntendencia } from "@/lib/constants/conference-data";
 import { requireAdminSession } from "@/lib/permissions/server";
 import { hasPermission } from "@/lib/permissions/rbac";
 import { AdminAccessDenied } from "@/components/ui/admin-access-denied";
@@ -245,7 +246,7 @@ export default async function RegistrationDetailPage({ params }: Props) {
             <div>
               <span className="text-slate-400">Intendência:</span>
               <p className="font-semibold text-slate-900 mt-0.5">
-                {registration.ecclesiastical_district}
+                {formatIntendencia(registration.ecclesiastical_district)}
               </p>
             </div>
 

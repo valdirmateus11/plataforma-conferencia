@@ -88,9 +88,36 @@ export type LuandaMunicipality = (typeof LUANDA_MUNICIPALITIES)[number];
 // INTENDÊNCIAS ECLESIÁSTICAS
 // ===========================================================================
 
-export const INTENDENCIAS = ["LC", "VC", "TBKK"] as const;
+export const INTENDENCIAS = ["VC", "LC", "TBKK"] as const;
 
 export type Intendencia = (typeof INTENDENCIAS)[number];
+
+export const INTENDENCIA_LABELS: Record<Intendencia, string> = {
+  VC: "Viana e Cacuaco - VC",
+  LC: "Luanda e Cazenga - LC",
+  TBKK: "Talatona, Belas e Kilamba-Kiaxi - TBKK",
+};
+
+export const INTENDENCIA_OPTIONS: ReadonlyArray<{
+  value: Intendencia;
+  label: string;
+}> = INTENDENCIAS.map((value) => ({
+  value,
+  label: INTENDENCIA_LABELS[value],
+}));
+
+/**
+ * Formata o identificador da Intendência para a designação oficial completa.
+ * Preserva valores históricos não pertencentes à lista actual sem os alterar.
+ */
+export function formatIntendencia(value: string | null | undefined): string {
+  if (!value) return "—";
+  const trimmed = value.trim();
+  if (Object.prototype.hasOwnProperty.call(INTENDENCIA_LABELS, trimmed)) {
+    return INTENDENCIA_LABELS[trimmed as Intendencia];
+  }
+  return trimmed;
+}
 
 // ===========================================================================
 // CARGOS PASTORAIS POR INTENDÊNCIA

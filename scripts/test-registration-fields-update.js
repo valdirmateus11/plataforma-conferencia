@@ -55,11 +55,14 @@ const {
   EDUCATION_LEVELS,
   LUANDA_MUNICIPALITIES,
   INTENDENCIAS,
+  INTENDENCIA_LABELS,
+  INTENDENCIA_OPTIONS,
   CARGOS_PASTORAIS,
   MEMBER_CATEGORIES,
   PARTICIPANT_CATEGORIES,
   ORGANIZATIONAL_ROLES,
   isValidCargoParaIntendencia,
+  formatIntendencia,
   evaluateBirthDateAndAgeGroup,
   getTodayInLuandaParts,
 } = constants;
@@ -296,14 +299,30 @@ async function runTests() {
     "Todos os 16 municípios autorizados passam na validação"
   );
 
-  // 5. Intendências e Cargos Pastorais Dependentes (LC, VC, TBKK)
-  console.log("\n[5] Intendências (LC, VC, TBKK) e Cargos Pastorais Dependentes:");
+  // 5. Intendências e Cargos Pastorais Dependentes (VC, LC, TBKK)
+  console.log("\n[5] Intendências (VC, LC, TBKK) e Cargos Pastorais Dependentes:");
   assert(
     INTENDENCIAS.length === 3 &&
-      INTENDENCIAS[0] === "LC" &&
-      INTENDENCIAS[1] === "VC" &&
+      INTENDENCIAS[0] === "VC" &&
+      INTENDENCIAS[1] === "LC" &&
       INTENDENCIAS[2] === "TBKK",
-    "Existem exactamente 3 Intendências (LC, VC, TBKK)"
+    "Existem exactamente 3 Intendências na ordem oficial (VC, LC, TBKK)"
+  );
+  assert(
+    INTENDENCIA_OPTIONS.length === 3 &&
+      INTENDENCIA_OPTIONS[0].value === "VC" &&
+      INTENDENCIA_OPTIONS[0].label === "Viana e Cacuaco - VC" &&
+      INTENDENCIA_OPTIONS[1].value === "LC" &&
+      INTENDENCIA_OPTIONS[1].label === "Luanda e Cazenga - LC" &&
+      INTENDENCIA_OPTIONS[2].value === "TBKK" &&
+      INTENDENCIA_OPTIONS[2].label === "Talatona, Belas e Kilamba-Kiaxi - TBKK",
+    "Rótulos oficiais das 3 Intendências estão exactos na ordem solicitada"
+  );
+  assert(
+    INTENDENCIA_LABELS.VC === "Viana e Cacuaco - VC" &&
+      INTENDENCIA_LABELS.LC === "Luanda e Cazenga - LC" &&
+      INTENDENCIA_LABELS.TBKK === "Talatona, Belas e Kilamba-Kiaxi - TBKK",
+    "Mapeamento INTENDENCIA_LABELS preserva siglas internas VC, LC e TBKK"
   );
   assert(CARGOS_PASTORAIS.LC.length === 42, "LC contém exactamente 42 cargos pastorais");
   assert(CARGOS_PASTORAIS.VC.length === 28, "VC contém exactamente 28 cargos pastorais");
@@ -405,6 +424,12 @@ async function runTests() {
     "utf8"
   );
   assert(
+    formSource.includes("INTENDENCIA_OPTIONS.map") &&
+      formSource.includes("value={dist.value}") &&
+      formSource.includes("{dist.label}"),
+    "Select de Intendência no formulário apresenta rótulos completos com valores VC/LC/TBKK"
+  );
+  assert(
     formSource.includes('if (name === "ecclesiasticalDistrict")') &&
       formSource.includes('localChurch: ""'),
     "Alterar Intendência limpa automaticamente o Cargo Pastoral seleccionado"
@@ -429,6 +454,14 @@ async function runTests() {
     "Formatação histórica de função 'Outro' preservada para registos antigos"
   );
   assert(formatBirthDate("2004-05-19") === "19/05/2004", "Formatação pt-PT de data de nascimento");
+  assert(
+    formatIntendencia("VC") === "Viana e Cacuaco - VC" &&
+      formatIntendencia("LC") === "Luanda e Cazenga - LC" &&
+      formatIntendencia("TBKK") === "Talatona, Belas e Kilamba-Kiaxi - TBKK" &&
+      formatIntendencia("CRISH") === "CRISH" &&
+      formatIntendencia("Distrito Central") === "Distrito Central",
+    "formatIntendencia formata siglas actuais e preserva registos históricos sem alteração"
+  );
 
   // 9. Verificação real no Supabase Cloud (leitura de registos antigos + estado da migração 00010)
   console.log("\n[9] Verificação de Persistência & Compatibilidade no Supabase Cloud:");
@@ -473,7 +506,7 @@ async function runTests() {
       );
     } else {
       assert(true, "Colunas v2 presentes no Supabase Cloud");
-      const { data: conf } = await anonClient
+      const { data: conf } = await adminClient
         .from("conferences")
         .select("id")
         .eq("slug", "iii-conferencia-distrital-luanda-2026")

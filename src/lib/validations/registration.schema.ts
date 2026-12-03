@@ -17,10 +17,14 @@ export {
   AGE_GROUPS,
   EDUCATION_LEVELS,
   LUANDA_MUNICIPALITIES,
+  INTENDENCIAS,
+  INTENDENCIA_LABELS,
+  INTENDENCIA_OPTIONS,
   MEMBER_CATEGORIES,
   PARTICIPANT_CATEGORIES,
   ORGANIZATIONAL_ROLES,
   CARGOS_PASTORAIS,
+  formatIntendencia,
 } from "@/lib/constants/conference-data";
 
 // Exporta INTENDENCIAS como PROVISIONAL_DISTRICTS para retrocompatibilidade
@@ -109,7 +113,8 @@ export const publicRegistrationSchema = z
     ecclesiasticalDistrict: z
       .string()
       .refine((val) => (INTENDENCIAS as readonly string[]).includes(val), {
-        message: "Seleccione uma Intendência válida (LC, VC ou TBKK).",
+        message:
+          "Seleccione uma Intendência válida (Viana e Cacuaco - VC, Luanda e Cazenga - LC ou Talatona, Belas e Kilamba-Kiaxi - TBKK).",
       }),
 
     localChurch: z

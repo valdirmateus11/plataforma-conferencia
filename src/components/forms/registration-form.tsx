@@ -27,7 +27,7 @@ import {
   MARITAL_STATUSES,
   EDUCATION_LEVELS,
   LUANDA_MUNICIPALITIES,
-  INTENDENCIAS,
+  INTENDENCIA_OPTIONS,
   CARGOS_PASTORAIS,
   MEMBER_CATEGORIES,
   PARTICIPANT_CATEGORIES,
@@ -661,9 +661,9 @@ export function RegistrationForm() {
                   <option value="" disabled>
                     Seleccione a Intendência...
                   </option>
-                  {INTENDENCIAS.map((dist) => (
-                    <option key={dist} value={dist} className="text-slate-900">
-                      {dist}
+                  {INTENDENCIA_OPTIONS.map((dist) => (
+                    <option key={dist.value} value={dist.value} className="text-slate-900">
+                      {dist.label}
                     </option>
                   ))}
                 </select>

@@ -3,7 +3,7 @@
 import { useActionState, useRef, useEffect } from "react";
 import { Plus, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { createOrganizationAction } from "@/features/organizations/actions/organization-actions";
-import { LUANDA_MUNICIPALITIES, INTENDENCIAS } from "@/lib/constants/conference-data";
+import { LUANDA_MUNICIPALITIES, INTENDENCIA_OPTIONS } from "@/lib/constants/conference-data";
 
 export function CreateOrganizationForm() {
   const formRef = useRef<HTMLFormElement>(null);
@@ -92,9 +92,9 @@ export function CreateOrganizationForm() {
             disabled={isPending}
             className="w-full rounded-xl border border-slate-300 p-2.5 text-xs focus:border-blue-500 focus:outline-none bg-[#F1F5F9]"
           >
-            {INTENDENCIAS.map((dist) => (
-              <option key={dist} value={dist}>
-                {dist}
+            {INTENDENCIA_OPTIONS.map((dist) => (
+              <option key={dist.value} value={dist.value}>
+                {dist.label}
               </option>
             ))}
           </select>

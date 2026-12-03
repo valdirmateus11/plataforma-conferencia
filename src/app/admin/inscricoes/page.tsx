@@ -12,10 +12,11 @@ import {
 } from "lucide-react";
 import {
   LUANDA_MUNICIPALITIES,
-  INTENDENCIAS,
+  INTENDENCIA_OPTIONS,
   PARTICIPANT_CATEGORIES,
   AGE_GROUPS,
   MEMBER_CATEGORIES,
+  formatIntendencia,
 } from "@/lib/constants/conference-data";
 import { formatGender, formatOrganizationalRole } from "@/lib/utils";
 import { requireAdminSession } from "@/lib/permissions/server";
@@ -205,9 +206,9 @@ export default async function AdminInscricoesPage({ searchParams }: SearchProps)
               className="w-full rounded-xl border border-slate-300 bg-[#F1F5F9] px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
             >
               <option value="all">Intendência: Todas</option>
-              {INTENDENCIAS.map((dist) => (
-                <option key={dist} value={dist}>
-                  {dist}
+              {INTENDENCIA_OPTIONS.map((dist) => (
+                <option key={dist.value} value={dist.value}>
+                  {dist.label}
                 </option>
               ))}
             </select>
@@ -363,7 +364,7 @@ export default async function AdminInscricoesPage({ searchParams }: SearchProps)
                     <td className="py-3.5 px-4">
                       <p className="font-medium text-slate-800">{reg.local_church}</p>
                       <p className="text-[11px] text-slate-400">
-                        {reg.ecclesiastical_district} • {reg.municipality}
+                        {formatIntendencia(reg.ecclesiastical_district)} • {reg.municipality}
                         {reg.member_category ? ` • ${reg.member_category}` : ""}
                       </p>
                     </td>

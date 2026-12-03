@@ -309,6 +309,29 @@ $$;
 -- 4. [SEC-02] Políticas RLS Granulares Alinhadas ao RBAC
 -- -----------------------------------------------------------------------
 
+-- 4.0 conferences e organizations para anon sem invocar is_active_admin()
+DROP POLICY IF EXISTS "Public pode ler conferência aberta" ON public.conferences;
+CREATE POLICY "Anon pode ler conferência aberta"
+ON public.conferences FOR SELECT
+TO anon
+USING (registration_open = true);
+
+CREATE POLICY "Autenticado pode ler conferência aberta ou admin"
+ON public.conferences FOR SELECT
+TO authenticated
+USING (registration_open = true OR public.is_active_admin());
+
+DROP POLICY IF EXISTS "Leitura de organizações ativas" ON public.organizations;
+CREATE POLICY "Anon pode ler organizações ativas"
+ON public.organizations FOR SELECT
+TO anon
+USING (is_active = true);
+
+CREATE POLICY "Autenticado pode ler organizações ativas ou admin"
+ON public.organizations FOR SELECT
+TO authenticated
+USING (is_active = true OR public.is_active_admin());
+
 -- 4.1 registrations: leitura restrita por função (operadores só lêem registos necessários)
 DROP POLICY IF EXISTS "Admins podem ler inscrições" ON public.registrations;
 CREATE POLICY "Admins podem ler inscrições por papel"
